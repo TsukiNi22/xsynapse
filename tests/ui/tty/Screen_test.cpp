@@ -1,0 +1,105 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 24/12/2026 by @author TsukiNi
+
+File Name:
+##  @file Screen_test.cpp
+
+File Description:
+##  The terminal interface drawn in a grid, driven by keys
+\**************************************************************/
+
+#define _Exception
+#include <utils/utils.hpp>
+#include "xsynapse/ui/tty/Screen.hpp"
+#include "support.hpp"
+#include <gtest/gtest.h>
+
+struct Terminal {
+    xsynapse::test::World world;
+    std::string first = world.note("", "First", "about [[Second]]");
+    std::string second = world.note("ideas", "Second", "a thought");
+    xsynapse::agent::Service service{world.library()};
+    xsynapse::tty::Screen screen{service, {}, x::term::dark_theme(), false};
+
+    void press(const std::string& key) {this->screen.handle(*x::term::parse_key(key));};
+    std::string shown(const int cols = 120)
+    {
+        x::term::Grid grid({cols, 30});
+        (void)this->screen.draw(grid);
+        return grid.plain();
+    }
+};
+
+TEST(TtyScreen, ShowsTheTreeThenTheNoteChosen)
+{
+    Terminal terminal;
+
+    EXPECT_NE(terminal.shown().find("ideas"), std::string::npos);
+    terminal.screen.open("work", terminal.first);
+    EXPECT_EQ(terminal.screen.shown(), terminal.first);
+    EXPECT_NE(terminal.shown().find("about Second"), std::string::npos);
+    // The panel of links names the note linked
+    EXPECT_NE(terminal.shown().find("> Second"), std::string::npos);
+}
+
+TEST(TtyScreen, FollowsALinkAndComesBack)
+{
+    Terminal terminal;
+
+    terminal.screen.open("work", terminal.first);
+    terminal.press("tab");
+    terminal.press("enter");
+    EXPECT_EQ(terminal.screen.shown(), terminal.second);
+    terminal.press("backspace");
+    EXPECT_EQ(terminal.screen.shown(), terminal.first);
+}
+
+TEST(TtyScreen, DeletesOnlyOnceConfirmed)
+{
+    Terminal terminal;
+
+    terminal.screen.open("work", terminal.first);
+    terminal.press("d");
+    terminal.press("escape");
+    EXPECT_EQ(terminal.screen.shown(), terminal.first);
+    terminal.press("d");
+    terminal.press("y");
+    EXPECT_TRUE(terminal.screen.shown().empty());
+    EXPECT_NE(terminal.shown().find("trash"), std::string::npos);
+}
+
+TEST(TtyScreen, EditGivesTheSourceAndSavesWhatComesBack)
+{
+    Terminal terminal;
+
+    terminal.screen.open("work", terminal.first);
+    terminal.press("e");
+    ASSERT_TRUE(terminal.screen.editing());
+    const std::optional<xsynapse::tty::Edited> edited = terminal.screen.takeEdit();
+    ASSERT_TRUE(edited);
+    EXPECT_FALSE(terminal.screen.editing());
+    terminal.screen.save(*edited, edited->source + "\nmore of it\n");
+    EXPECT_NE(terminal.shown().find("saved"), std::string::npos);
+    EXPECT_THROW(terminal.screen.save(*edited, edited->source + "\nlate\n"), utils::exception::IException);
+}
+
+TEST(TtyScreen, GraphAndNarrowTerminalStillDraw)
+{
+    Terminal terminal;
+
+    terminal.screen.open("work", terminal.first);
+    terminal.press("g");
+    EXPECT_NE(terminal.shown().find("depth 1"), std::string::npos);
+    EXPECT_FALSE(terminal.shown(40).empty());
+    terminal.press("q");
+    EXPECT_TRUE(terminal.screen.done());
+}

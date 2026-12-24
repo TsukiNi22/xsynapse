@@ -1,0 +1,149 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 24/12/2026 by @author TsukiNi
+
+File Name:
+##  @file Screen.cpp
+
+File Description:
+##  What the terminal interface shows: the tree, one note and what is around it
+\**************************************************************/
+
+#define _Attribute
+#define _Exception
+#include <utils/utils.hpp>
+#include "xsynapse/core/browse/browse.hpp"
+#include "xsynapse/core/graph/graph.hpp"
+#include "xsynapse/ui/tty/Screen.hpp"
+#include <algorithm>
+
+static constexpr std::size_t MOST_PAST = 64;
+
+_cold xsynapse::tty::Screen::Screen(xsynapse::agent::Service& service, const xsynapse::agent::Actor& actor,
+    const x::term::Theme& theme, const bool unicode)
+: _service{service}, _actor{actor}, _theme{theme}, _unicode{unicode}
+{
+    this->reload();
+}
+
+_cold void xsynapse::tty::Screen::reload(void)
+{
+    this->_service.sync();
+    const std::vector<xsynapse::browse::Folder> vaults = xsynapse::browse::tree_of(this->_service.indexes());
+
+    this->_rows = xsynapse::tty::tree_rows(vaults, this->_closed);
+    this->_tree.resize(this->_rows.size());
+    if (this->_path.empty()) return;
+    // Gone meanwhile: nothing is shown
+    try {this->show_(this->_vault, this->_path, false);}
+    catch (const utils::exception::IException&) {
+        this->_vault.clear();
+        this->_path.clear();
+        this->_note.reset();
+        this->_links.clear();
+        this->_near = {};
+        this->_side.resize(0);
+    }
+}
+
+void xsynapse::tty::Screen::open(std::string_view vault, std::string_view path)
+{
+    this->show_(vault, path);
+    this->select_(vault, path);
+    this->_focus = xsynapse::tty::Pane::Note;
+}
+
+void xsynapse::tty::Screen::show_(std::string_view vault, std::string_view path, const bool keep)
+{
+    const std::string name(vault);
+    const std::string place(path);
+
+    for (const std::unique_ptr<xsynapse::index::Index>& index: this->_service.indexes()) {
+        if (index->vault().name() != name) continue;
+        xsynapse::note::Note note = index->vault().load(place);
+        const bool other = name != this->_vault || place != this->_path;
+
+        if (keep && other && !this->_path.empty()) {
+            this->_past.emplace_back(this->_vault, this->_path);
+            if (this->_past.size() > MOST_PAST) this->_past.erase(this->_past.begin());
+        }
+        this->_vault = name;
+        this->_path = place;
+        this->_note = std::move(note);
+        if (other) this->_scroll = 0;
+        this->around_();
+        return;
+    }
+    throw utils::exception::ErrorException(utils::exception::InternalCode::UnknownId, "vault " + name);
+}
+
+void xsynapse::tty::Screen::around_(void)
+{
+    this->_links.clear();
+    for (const std::unique_ptr<xsynapse::index::Index>& index: this->_service.indexes()) {
+        if (index->vault().name() != this->_vault) continue;
+        const xsynapse::browse::Around around = xsynapse::browse::around(*index, this->_path);
+        for (const xsynapse::browse::Neighbour& link: around.links)
+            this->_links.push_back({link.path, link.title, false});
+        for (const xsynapse::browse::Neighbour& link: around.backlinks)
+            this->_links.push_back({link.path, link.title, true});
+    }
+    this->_near = {};
+    if (this->_graph)
+        this->_near = xsynapse::tty::neighbourhood(this->_service.indexes(), this->_vault, this->_path, this->_depth, this->_unicode);
+    this->_side.resize(this->_graph ? this->_near.tree.size() : this->_links.size());
+}
+
+void xsynapse::tty::Screen::back_(void)
+{
+    while (!this->_past.empty()) {
+        const std::pair<std::string, std::string> last = this->_past.back();
+        this->_past.pop_back();
+        // A note deleted meanwhile is skipped
+        try {
+            this->show_(last.first, last.second, false);
+            this->select_(last.first, last.second);
+            return;
+        } catch (const utils::exception::IException&) {
+            continue;
+        }
+    }
+    this->report("nothing before");
+}
+
+void xsynapse::tty::Screen::select_(std::string_view vault, std::string_view path)
+{
+    bool opened = false;
+    std::string_view folder = path;
+
+    // Every folder above is opened
+    while (folder.rfind('/') != std::string_view::npos) {
+        folder = folder.substr(0, folder.rfind('/'));
+        opened = this->_closed.erase(xsynapse::graph::key_of(vault, folder)) > 0 || opened;
+    }
+    opened = this->_closed.erase(xsynapse::graph::key_of(vault, "")) > 0 || opened;
+    if (opened) {
+        this->_rows = xsynapse::tty::tree_rows(xsynapse::browse::tree_of(this->_service.indexes()), this->_closed);
+        this->_tree.resize(this->_rows.size());
+    }
+    const auto it = std::find_if(this->_rows.begin(), this->_rows.end(),
+        [&vault, &path](const xsynapse::tty::TreeRow& row) {return !row.folder && row.vault == vault && row.path == path;});
+    if (it != this->_rows.end()) this->_tree.select(static_cast<std::size_t>(it - this->_rows.begin()));
+}
+
+std::string xsynapse::tty::Screen::current_folder_(void) const
+{
+    if (this->_focus == xsynapse::tty::Pane::Tree && this->_tree.selected() < this->_rows.size()) {
+        const xsynapse::tty::TreeRow& row = this->_rows[this->_tree.selected()];
+        return row.folder ? row.path : xsynapse::agent::folder_of(row.path);
+    }
+    return xsynapse::agent::folder_of(this->_path);
+}

@@ -108,6 +108,7 @@ int device_command(xsynapse::cli::Context& context); // devices, keys and ceilin
 
 /* interfaces */
 int gui_command(xsynapse::cli::Context& context); // throws InvalidArgument: built without the window
+int tty_command(xsynapse::cli::Context& context); // throws InvalidArgument: asked for an agent
 
 } // namespace end
 
