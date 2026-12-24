@@ -106,6 +106,7 @@ set(SRC_CORE
 
     # Agents
     src/xsynapse/core/access/rights.cpp
+    src/xsynapse/core/agent/Builder.cpp
     src/xsynapse/core/agent/draft.cpp
     src/xsynapse/core/agent/reading.cpp
     src/xsynapse/core/agent/Refresher.cpp
@@ -150,6 +151,7 @@ set(SRC_FRONT
     src/xsynapse/ui/cli/commands.cpp
     src/xsynapse/ui/cli/interface_commands.cpp
     src/xsynapse/ui/cli/sync_commands.cpp
+    src/xsynapse/ui/cli/rights_commands.cpp
     src/xsynapse/ui/cli/system_commands.cpp
     src/xsynapse/ui/cli/vault_commands.cpp
     src/xsynapse/ui/cli/web_commands.cpp
@@ -206,10 +208,9 @@ add_library(${TARGET}_front STATIC ${SRC_FRONT})
 add_executable(${TARGET} ${SRC})
 if(WIN32)
     enable_language(RC)
-    target_sources(${TARGET} PRIVATE src/xsynapse/platform/windows/xsynapse.rc) # UTF-8 code page
-    set_source_files_properties(src/xsynapse/platform/windows/xsynapse.rc
-        PROPERTIES COMPILE_FLAGS "-I ${CMAKE_SOURCE_DIR}/src/xsynapse/platform/windows"
-    )
+    # Icon, version and UTF-8 manifest of the .exe
+    configure_file(${CMAKE_SOURCE_DIR}/packaging/windows/xsynapse.rc.in ${CMAKE_BINARY_DIR}/xsynapse.rc @ONLY)
+    target_sources(${TARGET} PRIVATE ${CMAKE_BINARY_DIR}/xsynapse.rc)
 endif()
 
 # =========================
@@ -260,7 +261,8 @@ x_build_types(${TARGET}_core)
 x_build_types(${TARGET}_front)
 x_build_types(${TARGET})
 if(WIN32)
-    target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++ -static)
+    # Qt is in DLLs, shipped with the program: a static winpthread here would be a second copy of theirs
+    target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++)
 endif()
 
 # =========================
