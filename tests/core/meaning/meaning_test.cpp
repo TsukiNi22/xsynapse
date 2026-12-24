@@ -26,6 +26,9 @@ File Description:
 #include "xsynapse/core/agent/Service.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <string>
+#include <vector>
+#include <memory>
 
 // One value by subject: "car" and "vehicle" mean the same here
 class Subjects: public xsynapse::meaning::IEmbedder {
@@ -122,6 +125,9 @@ TEST(Profiles, FollowTheVideoMemory)
 {
     EXPECT_EQ(xsynapse::meaning::recommended(0).name, "small");
     EXPECT_EQ(xsynapse::meaning::recommended(8000).name, "gpu");
+    // The default comes from the library of Ollama, a community build is only taken when asked
+    EXPECT_EQ(xsynapse::meaning::recommended(0).model.find("hf.co/"), std::string::npos);
+    EXPECT_EQ(xsynapse::meaning::profile_named("tiny").model.find("hf.co/"), 0u);
     EXPECT_THROW((void)xsynapse::meaning::profile_named("huge"), utils::exception::IException);
 }
 

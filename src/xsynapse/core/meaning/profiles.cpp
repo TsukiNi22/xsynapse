@@ -30,10 +30,13 @@ File Description:
 const std::vector<xsynapse::meaning::Profile>& xsynapse::meaning::profiles(void)
 {
     static const std::vector<xsynapse::meaning::Profile> PROFILES = {
-        {.name = "small", .model = "hf.co/mykor/granite-embedding-97m-multilingual-r2-GGUF:Q8_0", .size = "about 115 MB",
-            .licence = "Apache 2.0", .source = "huggingface.co, community build of ibm-granite/granite-embedding-97m-multilingual-r2"},
+        {.name = "small", .model = "granite-embedding:278m", .size = "about 560 MB", .licence = "Apache 2.0",
+            .source = "ollama.com/library/granite-embedding"},
         {.name = "gpu", .model = "qwen3-embedding:0.6b", .size = "about 640 MB", .licence = "Apache 2.0",
             .source = "ollama.com/library/qwen3-embedding", .dimensions = 256},
+        // Never recommended: no official page says that this build loads in Ollama
+        {.name = "tiny", .model = "hf.co/mykor/granite-embedding-97m-multilingual-r2-GGUF:Q8_0", .size = "about 115 MB",
+            .licence = "Apache 2.0", .source = "huggingface.co, community build of ibm-granite/granite-embedding-97m-multilingual-r2"},
     };
 
     return PROFILES;
@@ -43,7 +46,7 @@ const xsynapse::meaning::Profile& xsynapse::meaning::profile_named(std::string_v
 {
     for (const xsynapse::meaning::Profile& profile: xsynapse::meaning::profiles())
         if (profile.name == name) return profile;
-    throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "profiles: small or gpu");
+    throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "profiles: small, gpu or tiny");
 }
 
 std::uint64_t xsynapse::meaning::free_video_memory(void)

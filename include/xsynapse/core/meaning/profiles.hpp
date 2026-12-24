@@ -48,7 +48,7 @@ struct Profile {
     /* PROTOTYPE */
 
 _nodiscard const std::vector<xsynapse::meaning::Profile>& profiles(void);
-// "small" or "gpu". Throws InvalidArgument
+// "small", "gpu", or "tiny" when asked by name. Throws InvalidArgument
 _nodiscard const xsynapse::meaning::Profile& profile_named(std::string_view name);
 _nodiscard inline const xsynapse::meaning::Profile& recommended(const std::uint64_t free_video_mib)
 {
