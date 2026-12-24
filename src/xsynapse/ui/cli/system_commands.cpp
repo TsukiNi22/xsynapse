@@ -1,0 +1,202 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 24/12/2026 by @author TsukiNi
+
+File Name:
+##  @file system_commands.cpp
+
+File Description:
+##  Settings, agents of this computer, MCP server and checks
+\**************************************************************/
+
+#define _Attribute
+#define _Exception
+#include <utils/utils.hpp>
+#include "xsynapse/core/access/rights.hpp"
+#include "xsynapse/ui/cli/commands.hpp"
+#include "xsynapse/core/mcp/tools.hpp"
+#include <x/app/process/Command.hpp>
+#include <x/app/doctor/Doctor.hpp>
+#include <x/mcp/Server.hpp>
+#include <algorithm>
+#include <sstream>
+
+static std::vector<std::string> lines_of(const std::string& text)
+{
+    std::vector<std::string> lines;
+    std::istringstream stream(text);
+    std::string line;
+
+    while (std::getline(stream, line))
+        lines.push_back(line);
+    return lines;
+}
+
+// Only the part that changes, what is before and after it being the same
+static void show_change(std::ostream& output, const xsynapse::setup::Change& change)
+{
+    const std::vector<std::string> before = lines_of(change.before);
+    const std::vector<std::string> after = lines_of(change.after);
+    std::size_t head = 0;
+    std::size_t tail = 0;
+
+    while (head < before.size() && head < after.size() && before[head] == after[head])
+        ++head;
+    while (tail < before.size() - head && tail < after.size() - head
+        && before[before.size() - 1 - tail] == after[after.size() - 1 - tail])
+        ++tail;
+    output << xsynapse::vault::utf8(change.file) << (change.before.empty() ? " (new)\n" : "\n");
+    for (std::size_t i = head; i < before.size() - tail; ++i)
+        output << "  - " << before[i] << '\n';
+    for (std::size_t i = head; i < after.size() - tail; ++i)
+        output << "  + " << after[i] << '\n';
+}
+
+static bool run_plan(xsynapse::cli::Context& context, const xsynapse::setup::Agent& agent, const xsynapse::setup::Plan& plan)
+{
+    if (plan.changes.empty() && plan.command.empty() && plan.manual.empty()) {
+        context.output << agent.label << ": nothing to change\n";
+        return true;
+    }
+    context.output << "== " << agent.label << '\n';
+    if (!plan.command.empty()) context.output << "$ " << xsynapse::cli::joined(plan.command, 0, ' ') << '\n';
+    for (const xsynapse::setup::Change& change: plan.changes)
+        show_change(context.output, change);
+    if (!plan.manual.empty()) context.output << "by hand: " << plan.manual << '\n';
+    if (plan.changes.empty() && plan.command.empty()) return true;
+    if (!xsynapse::cli::confirm(context, "Apply to " + agent.label + "?")) return false;
+
+    if (!plan.command.empty()) {
+        const std::vector<std::string> arguments(plan.command.begin() + 1, plan.command.end());
+        const x::app::CommandResult result = x::app::run_command(plan.command.front(), arguments, {.timeout = std::chrono::seconds(60)});
+        if (result.code != 0)
+            throw utils::exception::ErrorException(utils::exception::InternalCode::Write,
+                agent.label + ": " + plan.command.front() + " failed: " + result.output);
+    }
+    xsynapse::setup::apply(plan);
+    context.output << "done\n";
+    return true;
+}
+
+// "configured", "available"...
+static std::string_view state_of(const xsynapse::setup::Agent& agent, const std::string& program)
+{
+    if (!agent.present) return "not found";
+    if (agent.method == xsynapse::setup::Method::Manual) return "by hand";
+    const xsynapse::setup::Plan plan = xsynapse::setup::plan_install(agent, program);
+    return plan.changes.empty() && plan.command.empty() && plan.manual.empty() ? "configured" : "available";
+}
+
+int xsynapse::cli::setup_command(xsynapse::cli::Context& context)
+{
+    const std::vector<std::string>& targets = context.arguments.targets;
+    const std::string action = targets.empty() ? "list" : targets.front();
+    const std::vector<xsynapse::setup::Agent> agents = xsynapse::setup::agents(context.home);
+    bool done = true;
+
+    xsynapse::cli::require(xsynapse::cli::actor_of(context), xsynapse::access::Level::Admin);
+    if (action == "list") {
+        for (const xsynapse::setup::Agent& agent: agents)
+            context.output << agent.id << "  " << agent.label << "  " << state_of(agent, context.program) << '\n';
+        context.output << "xsynapse setup agents [id...] declares xsynapse, setup remove [id...] undoes it\n";
+        return OK;
+    }
+    if (action != "agents" && action != "remove")
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "setup: list, agents or remove");
+
+    for (std::size_t i = 1; i < targets.size(); ++i)
+        if (std::ranges::none_of(agents, [&](const xsynapse::setup::Agent& agent) {return agent.id == targets[i];}))
+            throw utils::exception::ErrorException(utils::exception::InternalCode::UnknownId, "no agent " + targets[i]);
+    for (const xsynapse::setup::Agent& agent: agents) {
+        // Without names: every agent found on this computer
+        const bool chosen = targets.size() == 1 ? agent.present : std::ranges::find(targets, agent.id) != targets.end();
+        if (!chosen) continue;
+        const xsynapse::setup::Plan plan = action == "remove"
+            ? xsynapse::setup::plan_remove(agent) : xsynapse::setup::plan_install(agent, context.program);
+        if (!run_plan(context, agent, plan)) done = false;
+    }
+    return done ? OK : 1;
+}
+
+int xsynapse::cli::settings_command(xsynapse::cli::Context& context)
+{
+    const std::vector<std::string>& targets = context.arguments.targets;
+    xsynapse::settings::Settings settings = xsynapse::settings::load_settings(context.places.config);
+
+    xsynapse::cli::require(xsynapse::cli::actor_of(context), xsynapse::access::Level::Admin);
+    if (targets.empty()) {
+        for (const std::string& key: xsynapse::settings::setting_keys())
+            context.output << key << " = " << xsynapse::settings::setting(settings, key) << '\n';
+        return OK;
+    }
+    if (targets.size() == 1) {
+        context.output << xsynapse::settings::setting(settings, targets.front()) << '\n';
+        return OK;
+    }
+    xsynapse::settings::set_setting(settings, targets.front(), xsynapse::cli::joined(targets, 1, ' '));
+    xsynapse::settings::save_settings(context.places.config, settings);
+    return OK;
+}
+
+static x::app::CheckResult check_vaults(const xsynapse::vault::Places& places)
+{
+    const xsynapse::vault::Library library(places);
+    const std::size_t listed = library.entries().size();
+    std::size_t unreadable = 0;
+    std::size_t opened = 0;
+
+    for (const xsynapse::vault::Vault& vault: library.openAll()) {
+        xsynapse::index::Index index(vault);
+        unreadable += index.refresh().broken.size();
+        ++opened;
+    }
+    if (listed == 0) return {x::app::Health::Warning, "none", "xsynapse vault add <name> <folder>"};
+    if (opened != listed) return {x::app::Health::Warning, std::to_string(listed - opened) + " missing", "xsynapse vault list"};
+    if (unreadable > 0) return {x::app::Health::Warning, std::to_string(unreadable) + " notes unreadable", "xsynapse index"};
+    return {x::app::Health::Ok, std::to_string(listed) + " opened", ""};
+}
+
+static x::app::CheckResult check_program(const char* name, const char* use)
+{
+    const std::optional<std::filesystem::path> found = x::app::find_program(name);
+
+    if (!found) return {x::app::Health::Warning, "not in the PATH", std::string("needed to ") + use};
+    return {x::app::Health::Ok, found->string(), ""};
+}
+
+int xsynapse::cli::doctor_command(xsynapse::cli::Context& context)
+{
+    x::app::Doctor doctor;
+
+    doctor.add("vaults", [&] {return check_vaults(context.places);})
+        .add("git", [] {return check_program("git", "sync with a repository");})
+        .add("curl", [] {return check_program("curl", "search by meaning");});
+    const std::vector<x::app::Finding> findings = doctor.run();
+    if (context.arguments.common.json) context.output << x::app::report_json(findings).dump(2) << '\n';
+    else context.output << x::app::report_text(findings);
+    return x::app::healthy(findings) ? OK : 1;
+}
+
+int xsynapse::cli::mcp_command(xsynapse::cli::Context& context)
+{
+    xsynapse::access::Rights rights(context.places.config);
+    xsynapse::agent::Service service{xsynapse::vault::Library(context.places)};
+
+    rights.load();
+    const xsynapse::access::Grant grant = xsynapse::access::lower(rights.agent(), rights.ceiling(xsynapse::access::Way::Local));
+    const std::string name = context.arguments.actor.empty() ? "agent" : context.arguments.actor;
+    xsynapse::mcp::Client client{.service = service, .actor = {name, grant}};
+    x::mcp::Registry registry;
+    xsynapse::mcp::add_tools(registry, client);
+    // Nothing but the protocol goes to the output
+    x::mcp::Server server(xsynapse::mcp::server_info(), registry, xsynapse::mcp::policy_of(grant));
+    return server.serve(context.input, context.output);
+}

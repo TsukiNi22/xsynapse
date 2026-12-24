@@ -1,0 +1,131 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 24/12/2026 by @author TsukiNi
+
+File Name:
+##  @file Service.hpp
+
+File Description:
+##  The five operations of an agent, the same for the command line, MCP and the web
+\**************************************************************/
+
+#ifndef SERVICE_H
+    #define SERVICE_H
+
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+
+    #define _Attribute
+    #include <utils/utils.hpp>         // _nodiscard
+    #include "../access/rights.hpp"    // xsynapse::access::Grant, Level
+    #include "../vault/Library.hpp"    // xsynapse::vault::Library
+    #include "../search/search.hpp"    // xsynapse::search::Ranker
+    #include "../index/Index.hpp"      // xsynapse::index::Index
+    #include "Session.hpp"             // xsynapse::agent::Session
+    #include "render.hpp"              // xsynapse::agent::render_hits
+    #include "draft.hpp"               // xsynapse::agent::Draft
+    #include <string_view>             // std::string_view
+    #include <string>                  // std::string
+    #include <memory>                  // std::unique_ptr
+    #include <vector>                  // std::vector
+
+    //----------------------------------------------------------------//
+    /* STRUCT */
+
+namespace xsynapse::agent { // namespace start
+
+// Who asks: its name signs what it writes
+struct Actor {
+    std::string name = "you";
+    xsynapse::access::Grant grant{xsynapse::access::Level::Admin, {}, {}};
+};
+
+struct FindRequest {
+    std::string query;
+    std::string mode; // "": automatic
+    std::string in;   // "vault", "folder", "vault/folder", several with ','
+    std::size_t most = 5;
+};
+
+struct WriteRequest {
+    std::string text;
+    std::string ref; // "": a new note
+    std::string in;  // where the new note goes
+};
+
+// One part of an "in"
+struct Scope {
+    std::string vault; // "": any
+    std::string folder;
+};
+
+// A note that was found
+struct Located {
+    xsynapse::index::Index* index = nullptr;
+    std::string path;
+    std::string folder;
+};
+
+    //----------------------------------------------------------------//
+    /* CLASS */
+
+class Service {
+    private:
+        xsynapse::vault::Library _library;
+        xsynapse::index::Indexes _indexes; // the default vault first
+        xsynapse::search::Ranker _meaning;
+
+        // ---------- Pre-Function -------- //
+
+        _nodiscard std::vector<xsynapse::agent::Scope> scopes_(std::string_view in) const;
+        // A note by id, alias or title. Throws UnknownId, or UnauthorizedCall without the right
+        _nodiscard xsynapse::agent::Located locate_(const xsynapse::agent::Actor& actor, std::string_view note, const xsynapse::access::Level needed) const;
+        std::string create_(xsynapse::agent::Session& session, const xsynapse::agent::Actor& actor,
+            const xsynapse::agent::Draft& draft, std::string_view in);
+        std::string change_(xsynapse::agent::Session& session, const xsynapse::agent::Actor& actor,
+            const xsynapse::agent::Draft& draft, std::string_view ref);
+
+    public:
+
+        // ---------- Pre-Function -------- //
+
+        // Vaults opened and indexes brought up to date with the disk. Called by every operation
+        void sync(void);
+
+        _nodiscard std::string read(xsynapse::agent::Session& session, const xsynapse::agent::Actor& actor,
+            std::string_view refs, const bool again = false);
+        // The refs written. Throws Override: a note of this title, or the section changed since it was read
+        _nodiscard std::string write(xsynapse::agent::Session& session, const xsynapse::agent::Actor& actor,
+            const xsynapse::agent::WriteRequest& request);
+        _nodiscard std::string links(const xsynapse::agent::Actor& actor, std::string_view ref, const unsigned depth = 1);
+        _nodiscard std::string list(const xsynapse::agent::Actor& actor, std::string_view in = "");
+
+        // The hits as data, for the interfaces of people
+        _nodiscard xsynapse::search::Results search(const xsynapse::agent::Actor& actor, const xsynapse::agent::FindRequest& request);
+
+        // ------------ Function ---------- //
+
+        _nodiscard inline const xsynapse::index::Indexes& indexes(void) const                                                {return this->_indexes;};
+        _nodiscard inline const xsynapse::vault::Library& library(void) const                                                {return this->_library;};
+        _nodiscard inline std::string find(const xsynapse::agent::Actor& actor, const xsynapse::agent::FindRequest& request) {return xsynapse::agent::render_hits(this->search(actor, request));};
+        inline void setMeaning(xsynapse::search::Ranker meaning)                                                             {this->_meaning = std::move(meaning);};
+
+        // ---------- Constructor --------- //
+
+        explicit Service(xsynapse::vault::Library library): _library{std::move(library)} { /* Nothing */ };
+};
+
+// Folder of a path in a vault, "" at its root
+_nodiscard inline std::string folder_of(std::string_view path) {return path.rfind('/') == std::string_view::npos ? std::string() : std::string(path.substr(0, path.rfind('/')));};
+
+} // namespace end
+
+#endif /* SERVICE_H */

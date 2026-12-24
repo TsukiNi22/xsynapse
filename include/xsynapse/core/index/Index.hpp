@@ -33,6 +33,7 @@ File Description:
     #include <cstdint>            // std::int64_t
     #include <string>             // std::string
     #include <vector>             // std::vector
+    #include <memory>             // std::unique_ptr
 
     //----------------------------------------------------------------//
     /* STRUCT */
@@ -146,6 +147,9 @@ class Index {
 
         explicit Index(xsynapse::vault::Vault vault);
 };
+
+// One index by vault, the default one first
+using Indexes = std::vector<std::unique_ptr<xsynapse::index::Index>>;
 
 } // namespace end
 
