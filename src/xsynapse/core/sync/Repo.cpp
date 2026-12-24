@@ -104,9 +104,16 @@ std::optional<std::string> xsynapse::sync::Repo::show(std::string_view revision,
 
 std::string xsynapse::sync::Repo::relative(const std::filesystem::path& path) const
 {
-    const std::filesystem::path rest = std::filesystem::weakly_canonical(path).lexically_relative(std::filesystem::weakly_canonical(this->_root));
+    const std::filesystem::path full = std::filesystem::weakly_canonical(path);
+    std::filesystem::path below;
+    std::error_code error;
 
-    return rest == "." ? "" : xsynapse::vault::utf8(rest);
+    // Folders compared as files, not as texts: one has several names (the short ones of Windows, another case)
+    for (std::filesystem::path above = full; above != above.parent_path(); above = above.parent_path()) {
+        if (std::filesystem::equivalent(above, this->_root, error)) return xsynapse::vault::utf8(below);
+        below = below.empty() ? above.filename() : above.filename() / below;
+    }
+    return xsynapse::vault::utf8(full.lexically_relative(std::filesystem::weakly_canonical(this->_root)));
 }
 
 bool xsynapse::sync::Repo::merging(void) const

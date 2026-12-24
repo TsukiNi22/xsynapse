@@ -194,10 +194,11 @@ jobs:
         shell: pwsh
         run: |
           Expand-Archive tests-windows/unit_tests.zip -DestinationPath tests-windows
+          $env:GIT_TRACE = "$env:RUNNER_TEMP\git-trace.log" # the git commands, shown when a test fails
           $log = & tests-windows/unit_tests/unit_tests.exe '--gtest_filter=Sync.*:Settle.*' | Out-String
           $code = $LASTEXITCODE
           $log
-          if ($code -ne 0 -or $log -match '\[  SKIPPED \]') { exit 1 }
+          if ($code -ne 0 -or $log -match '\[  SKIPPED \]') { Get-Content $env:GIT_TRACE -Tail 80; exit 1 }
         timeout-minutes: 5
 
   release:
