@@ -9,7 +9,6 @@ title Kill by PID
 tags process trap
 made 2026-12-24T10:00Z claude
 edit 2026-12-24T10:00Z claude
-next 3
 @@ 1 rule
 stop: only your own processes, by exact PID
 !never: the session server
@@ -29,7 +28,7 @@ ps -p <pid> before signalling
 | `aliases` | separated by `\|` |
 | `made`, `edit` | UTC to the minute, then the author |
 | `source` | of an imported note: origin and hashes |
-| `next` | number of the next section |
+| `next` | number of the next section, written when the last ones were removed |
 
 Unknown keys are ignored.
 
