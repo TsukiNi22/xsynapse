@@ -57,6 +57,9 @@ static const char* const DESCRIPTION =
     "  xsynapse setup vectors [small|gpu|off]    search by meaning with a local model\n"
     "  xsynapse mcp [--as <name>]        MCP server on stdio\n"
     "  xsynapse gui [note]               the window (--gui): notes, links, graph in 2D and 3D\n"
+    "  xsynapse serve                    the web interface on this computer (--web, -p)\n"
+    "  xsynapse share <way> [host]       to paired devices: lan, tailscale, upnp, bore, cloudflared, ngrok, manual\n"
+    "  xsynapse device [list|add <name> [level]|revoke <name>|rights <name> <level>|ceiling <way> <level>]\n"
     "  xsynapse doctor                   what is there and what is missing\n"
     "  xsynapse completion <bash|zsh|fish>";
 
@@ -147,7 +150,7 @@ std::string xsynapse::cli::completion_text(std::string_view shell)
     const std::optional<x::app::Shell> named = x::app::shell_named(shell);
     const std::vector<std::string> commands = {
         "find", "read", "write", "links", "list", "vault", "history", "trash", "delete", "rename", "move",
-        "index", "import", "export", "sync", "settings", "setup", "mcp", "gui", "doctor", "completion",
+        "index", "import", "export", "sync", "settings", "setup", "mcp", "gui", "serve", "share", "device", "doctor", "completion",
     };
 
     if (!named)

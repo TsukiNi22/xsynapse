@@ -39,7 +39,8 @@ int xsynapse::cli::run(xsynapse::cli::Context& context)
         {"sync", xsynapse::cli::sync_command},
         {"settings", xsynapse::cli::settings_command}, {"setup", xsynapse::cli::setup_command},
         {"doctor", xsynapse::cli::doctor_command}, {"mcp", xsynapse::cli::mcp_command},
-        {"gui", xsynapse::cli::gui_command},
+        {"gui", xsynapse::cli::gui_command}, {"serve", xsynapse::cli::serve_command},
+        {"share", xsynapse::cli::share_command}, {"device", xsynapse::cli::device_command},
     };
     const xsynapse::cli::Arguments& arguments = context.arguments;
 
@@ -54,6 +55,7 @@ int xsynapse::cli::run(xsynapse::cli::Context& context)
     }
     if (arguments.common.doctor) return xsynapse::cli::doctor_command(context);
     if (arguments.common.interface == x::app::Interface::Gui) return xsynapse::cli::gui_command(context);
+    if (arguments.common.interface == x::app::Interface::Web) return xsynapse::cli::serve_command(context);
     // Alone: what can be done
     if (arguments.command.empty()) return xsynapse::cli::list_command(context);
     const auto it = COMMANDS.find(arguments.command);

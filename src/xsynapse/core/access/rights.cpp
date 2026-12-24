@@ -201,6 +201,16 @@ bool xsynapse::access::Rights::removeKey(std::string_view name)
     return std::erase_if(this->_keys, [&](const xsynapse::access::Key& key) {return key.name == name;}) != 0;
 }
 
+bool xsynapse::access::Rights::setKey(std::string_view name, const xsynapse::access::Grant& grant)
+{
+    for (xsynapse::access::Key& key: this->_keys) {
+        if (key.name != name) continue;
+        key.grant = grant;
+        return true;
+    }
+    return false;
+}
+
 const xsynapse::access::Key* xsynapse::access::Rights::findKey(std::string_view secret) const
 {
     const std::string hash = x::security::to_hex(x::security::sha256(secret));

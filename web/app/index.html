@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="">
+    <title>xsynapse</title>
+    <link rel="stylesheet" href="/x/x.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="app">
+        <header class="topbar">
+            <button type="button" class="btn ghost menu-toggle" aria-controls="side">Notes</button>
+            <span class="brand">XSYNAPSE</span>
+            <span id="where" class="muted"></span>
+            <span class="spacer"></span>
+            <button type="button" class="btn ghost" id="find" title="Ctrl+K">Search</button>
+            <button type="button" class="btn" id="new" title="Alt+N">New</button>
+            <div id="views"></div>
+            <div id="theme"></div>
+            <button type="button" class="btn ghost" id="more" aria-label="Trash and devices">&#8943;</button>
+        </header>
+        <aside class="sidebar" id="side">
+            <input class="input" type="search" id="filter" data-search placeholder="Filter titles" aria-label="Filter titles">
+            <nav id="tree" aria-label="Vaults, folders and notes"></nav>
+            <div id="tags" aria-label="Tags"></div>
+        </aside>
+        <main class="main">
+            <div id="page" class="columns">
+                <article id="note"><p class="empty">Choose a note.</p></article>
+                <aside id="around" aria-label="Links and backlinks"></aside>
+            </div>
+            <section id="graph" hidden aria-label="Graph">
+                <div id="graph-bar" class="row"></div>
+                <canvas id="canvas" tabindex="0"></canvas>
+                <span id="hover" class="muted"></span>
+            </section>
+        </main>
+    </div>
+    <script src="/x/x.js"></script>
+    <script src="/api.js"></script>
+    <script src="/markdown.js"></script>
+    <script src="/tree.js"></script>
+    <script src="/note.js"></script>
+    <script src="/graph.js"></script>
+    <script src="/app.js"></script>
+</body>
+</html>

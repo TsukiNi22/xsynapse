@@ -117,6 +117,7 @@ class Rights {
         // The new key in clear, shown once. Throws Override: name used
         _nodiscard std::string addKey(std::string_view name, const xsynapse::access::Grant& grant);
         bool removeKey(std::string_view name);
+        bool setKey(std::string_view name, const xsynapse::access::Grant& grant); // false: no key of this name
         _nodiscard const xsynapse::access::Key* findKey(std::string_view secret) const; // nullptr: unknown
 
         // ------------ Function ---------- //

@@ -101,6 +101,11 @@ int setup_command(xsynapse::cli::Context& context);
 int doctor_command(xsynapse::cli::Context& context);
 int mcp_command(xsynapse::cli::Context& context);
 
+/* web */
+int serve_command(xsynapse::cli::Context& context);  // this computer only
+int share_command(xsynapse::cli::Context& context);  // opened to paired devices
+int device_command(xsynapse::cli::Context& context); // devices, keys and ceilings
+
 /* interfaces */
 int gui_command(xsynapse::cli::Context& context); // throws InvalidArgument: built without the window
 

@@ -1,0 +1,42 @@
+/* xsynapse: what the kit of libx does not give */
+
+.pairing { max-width: 420px; margin-top: 15vh; padding: 0 var(--pad); }
+
+/* note and its neighbours */
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: var(--gap); align-items: start; }
+#note { max-width: 52rem; overflow-wrap: break-word; }
+#note h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
+#note pre { background: var(--code-bg); border-radius: var(--radius); padding: var(--pad); overflow-x: auto; }
+#note code { font-family: var(--mono); }
+#note blockquote { border-left: 3px solid var(--accent); margin-left: 0; padding-left: var(--pad); color: var(--muted); }
+#note a { color: var(--accent); }
+#note textarea { width: 100%; min-height: 65vh; font-family: var(--mono); resize: vertical; }
+#around h3 { font-size: var(--fs-s); color: var(--muted); text-transform: uppercase; }
+
+/* tree and lists of notes */
+#filter { width: 100%; margin-bottom: var(--gap); }
+#tree details { margin-left: var(--gap); }
+#tree > details { margin-left: 0; }
+#tree summary { cursor: pointer; }
+.item {
+    display: block; width: 100%; padding: 0.15em var(--gap-s); border: 0; border-radius: var(--radius);
+    background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.item:hover { background: var(--row-hover); }
+.item[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
+.item small { display: block; color: var(--muted); }
+#tree .item { margin-left: var(--gap); }
+#tags { display: flex; flex-wrap: wrap; gap: var(--gap-s); margin-top: var(--gap); }
+
+/* search palette */
+#hits { max-height: 50vh; overflow-y: auto; }
+.palette { width: min(40rem, 80vw); }
+
+/* graph */
+#graph { display: flex; flex-direction: column; gap: var(--gap-s); height: calc(100vh - var(--topbar-h) - 2 * var(--pad)); }
+#graph[hidden], #page[hidden] { display: none; }
+#canvas { flex: 1; width: 100%; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius); touch-action: none; }
+
+@media (max-width: 900px) {
+    .columns { grid-template-columns: minmax(0, 1fr); }
+}

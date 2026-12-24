@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0]
+
+### Added
+
+- The web interface (`xsynapse serve`): the same three columns, one column on a phone, the graph in 2D and 3D.
+- Pairing of phones, browsers and remote agents by code or QR code; `xsynapse device` lists and revokes them.
+- Sharing through every way of libx (`xsynapse share`), each with its own ceiling of rights.
+- MCP over HTTPS for remote agents, each with its own key.
+
 ## [0.5.0]
 
 ### Added
