@@ -17,3 +17,4 @@ What the unit tests cannot cover. Use a throwaway vault.
 10. `share lan`: pair a phone by QR code, read and edit; `device revoke` closes the access.
 11. The Android application: pairing, a note, the graph.
 12. Windows: the zip of the release starts, finds a note and opens the window.
+13. A vault of some thousand notes never indexed: `gui` and `tty` answer keys while its notes appear; closing stops at once.

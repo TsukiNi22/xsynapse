@@ -28,6 +28,7 @@ File Description:
 #include <set>
 
 static constexpr std::int64_t SCHEMA = 1;
+static constexpr std::size_t BATCH = 64; // notes written at once: the other writers pass in between
 
 static constexpr const char* TABLES =
     "DROP TABLE IF EXISTS notes; DROP TABLE IF EXISTS sections; DROP TABLE IF EXISTS names;"
@@ -47,14 +48,22 @@ static constexpr const char* TABLES =
     // Named by the content: a moved or rebuilt note keeps its vectors
     "CREATE TABLE vectors(hash TEXT, model TEXT, data BLOB, PRIMARY KEY(hash, model));";
 
+// Shape of the tables that are there, 0 for none
+static std::int64_t shape_of(const xsynapse::index::Database& database)
+{
+    xsynapse::index::Statement row = database.prepare("PRAGMA user_version");
+
+    return row.step() ? row.integer(0) : 0;
+}
+
 void xsynapse::index::Index::create_(void)
 {
     this->_database.execute("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+    // Opening an index that is there never waits for who writes it
+    if (shape_of(this->_database) == SCHEMA) return;
 
     xsynapse::index::Transaction transaction(this->_database);
-    xsynapse::index::Statement version = this->_database.prepare("PRAGMA user_version");
-    if (version.step() && version.integer(0) == SCHEMA) return;
-    version.reset();
+    if (shape_of(this->_database) == SCHEMA) return; // made meanwhile
     this->_database.execute(TABLES);
     this->_database.execute("PRAGMA user_version = " + std::to_string(SCHEMA));
     transaction.commit();
@@ -110,9 +119,10 @@ static std::vector<std::string> all_tags(const xsynapse::note::Note& note)
     return {tags.begin(), tags.end()};
 }
 
-void xsynapse::index::Index::add_(const std::string& path, const std::string& stamp)
+void xsynapse::index::Index::add_(const xsynapse::index::Loaded& loaded)
 {
-    const xsynapse::note::Note note = this->_vault.load(path);
+    const std::string& path = loaded.path;
+    const xsynapse::note::Note& note = loaded.note;
     const std::size_t slash = path.rfind('/');
     const std::string folder = slash == std::string::npos ? "" : path.substr(0, slash);
     std::string tags = " ";
@@ -123,7 +133,7 @@ void xsynapse::index::Index::add_(const std::string& path, const std::string& st
     this->drop_(path);
     this->_database.prepare("INSERT INTO notes VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")
         .bind(1, path).bind(2, note.id).bind(3, note.title).bind(4, folder).bind(5, tags).bind(6, note.edited)
-        .bind(7, note.editedBy).bind(8, static_cast<std::int64_t>(!note.source.empty())).bind(9, stamp).run();
+        .bind(7, note.editedBy).bind(8, static_cast<std::int64_t>(!note.source.empty())).bind(9, loaded.stamp).run();
 
     // An id wins over a title, a title over an alias
     xsynapse::index::Statement name = this->_database.prepare("INSERT INTO names VALUES(?1, ?2, ?3)");
@@ -154,12 +164,26 @@ void xsynapse::index::Index::add_(const std::string& path, const std::string& st
     }
 }
 
+std::size_t xsynapse::index::Index::store_(std::vector<xsynapse::index::Loaded>& batch)
+{
+    const std::size_t stored = batch.size();
+
+    if (batch.empty()) return 0;
+    xsynapse::index::Transaction transaction(this->_database);
+    for (const xsynapse::index::Loaded& loaded: batch)
+        this->add_(loaded);
+    transaction.commit();
+    batch.clear();
+    return stored;
+}
+
 void xsynapse::index::Index::update(std::string_view path)
 {
-    xsynapse::index::Transaction transaction(this->_database);
     const std::string name(path);
+    const xsynapse::index::Loaded loaded = {.path = name, .stamp = this->stamp_(name), .note = this->_vault.load(name)};
+    xsynapse::index::Transaction transaction(this->_database);
 
-    this->add_(name, this->stamp_(name));
+    this->add_(loaded);
     transaction.commit();
 }
 
@@ -171,36 +195,45 @@ void xsynapse::index::Index::erase(std::string_view path)
     transaction.commit();
 }
 
-xsynapse::index::Refresh xsynapse::index::Index::refresh(void)
+xsynapse::index::Refresh xsynapse::index::Index::refresh(const std::function<bool(void)>& stop)
 {
-    xsynapse::index::Transaction transaction(this->_database);
     std::unordered_map<std::string, std::string> known;
+    std::vector<xsynapse::index::Loaded> batch;
+    std::vector<std::string> lost;
     xsynapse::index::Refresh result;
 
+    // Nothing is locked while nothing differs; the notes are read between two writes
     xsynapse::index::Statement rows = this->_database.prepare("SELECT path, stamp FROM notes");
     while (rows.step())
         known.emplace(rows.text(0), rows.text(1));
     rows.reset();
 
     for (const std::string& path: this->_vault.notes()) {
+        if (stop && stop()) return result; // the notes not looked at are not removed ones
+        const auto it = known.find(path);
+        const bool indexed = it != known.end();
+        const std::string before = indexed ? it->second : "";
+        if (indexed) known.erase(it);
         try {
             const std::string stamp = this->stamp_(path);
-            const auto it = known.find(path);
-            const bool same = it != known.end() && it->second == stamp;
-            if (it != known.end()) known.erase(it);
-            if (same) continue;
-            this->add_(path, stamp);
-            ++result.changed;
+            if (indexed && stamp == before) continue;
+            batch.push_back({.path = path, .stamp = stamp, .note = this->_vault.load(path)});
         } catch (const utils::exception::IException& error) {
             // One damaged note does not hide the others
-            this->drop_(path);
+            if (indexed) lost.push_back(path);
             result.broken.push_back({.path = path, .error = error.info()});
         }
+        if (batch.size() == BATCH) result.changed += this->store_(batch);
     }
-    for (const auto &[path, _]: known) {
+    result.changed += this->store_(batch);
+    result.removed = known.size();
+    for (const auto &[path, _]: known)
+        lost.push_back(path);
+    if (lost.empty()) return result;
+
+    xsynapse::index::Transaction transaction(this->_database);
+    for (const std::string& path: lost)
         this->drop_(path);
-        ++result.removed;
-    }
     transaction.commit();
     return result;
 }

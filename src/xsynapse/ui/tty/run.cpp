@@ -20,6 +20,7 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsynapse/core/settings/Settings.hpp"
+#include "xsynapse/core/agent/Refresher.hpp"
 #include "xsynapse/core/meaning/meaning.hpp"
 #include "xsynapse/core/edit/operations.hpp"
 #include "xsynapse/core/sync/sync.hpp"
@@ -32,6 +33,7 @@ File Description:
 #include <x/app/paths/files.hpp>
 #include <x/term/tui/Loop.hpp>
 #include <utility>
+#include <atomic>
 #include <chrono>
 #include <cctype>
 
@@ -132,6 +134,11 @@ int xsynapse::tty::run(const xsynapse::vault::Places& places, const std::string&
     const std::unique_ptr<x::term::ITerminal> terminal = x::term::make_terminal();
     const xsynapse::settings::Settings settings = xsynapse::settings::load_settings(places.config);
     xsynapse::agent::Service service{xsynapse::vault::Library(places)};
+    std::atomic<bool> scanned = false;
+    xsynapse::agent::Refresher refresher(places, [&scanned](void) {scanned = true;});
+
+    // A big vault is indexed by another thread, the screen shows what is there meanwhile
+    service.setScan(false);
 
     // Said before the screen takes the terminal; the search itself goes on with words
     try {(void)xsynapse::meaning::embedder_of(settings.vectors, places.cache);}
@@ -140,19 +147,28 @@ int xsynapse::tty::run(const xsynapse::vault::Places& places, const std::string&
         theme_of(settings.theme, capabilities), capabilities.unicode);
 
     if (!note.empty()) {
-        service.sync();
+        for (const std::unique_ptr<xsynapse::index::Index>& index: service.indexes())
+            (void)index->refresh(); // the note asked may be new
+        screen.reload();
         const xsynapse::edit::Found found = xsynapse::edit::locate(service.indexes(), note);
         screen.open(found.index->vault().name(), found.path);
     }
 
     unsigned ticks = 0;
+    refresher.ask();
     while (!screen.done()) {
         // A new loop after the editor: the whole frame is written again
         x::term::Loop loop(*terminal, capabilities);
-        loop.every(TICK, [&screen, &service, &ticks]() {
+        loop.every(TICK, [&screen, &service, &refresher, &scanned, &ticks]() {
             ++ticks;
             (void)screen.poll(std::chrono::steady_clock::now());
-            if (ticks % RELOAD_EVERY == 0) screen.reload();
+            if (ticks % RELOAD_EVERY == 0) refresher.ask();
+            // Also between two scans: a first indexing shows as it goes
+            if (scanned.exchange(false) || ticks % RELOAD_EVERY == 0) {
+                const std::string error = refresher.takeError();
+                if (!error.empty()) screen.report(error, x::term::Tone::Warn);
+                screen.reload();
+            }
             if (ticks % COMMIT_EVERY != 0) return;
             for (const xsynapse::vault::Vault& vault: service.library().openAll()) {
                 try {

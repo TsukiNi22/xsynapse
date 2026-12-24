@@ -26,6 +26,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                  // _nodiscard
     #include "../../core/settings/Settings.hpp" // xsynapse::settings::load_settings
+    #include "../../core/agent/Refresher.hpp"   // xsynapse::agent::Refresher
     #include "../../core/agent/Service.hpp"     // xsynapse::agent::Service
     #include "../../core/agent/Seeker.hpp"      // xsynapse::agent::Seeker
     #include "LinksPanel.hpp"                   // xsynapse::gui::LinksPanel
@@ -42,6 +43,7 @@ File Description:
     #include <QTimer>                           // QTimer
     #include <memory>                           // std::unique_ptr
     #include <string>                           // std::string
+    #include <vector>                           // std::vector
 
     //----------------------------------------------------------------//
     /* CLASS */
@@ -63,7 +65,11 @@ class MainWindow: public QWidget {
         QTimer _watch;          // the disk, then the commits
         unsigned _ticks = 0;
         std::string _commitError; // told once
-        xsynapse::agent::Seeker _seeker; // last: ended first, its thread calls the window
+        std::string _scanError;   // told once
+        std::vector<std::string> _seen; // vaults and versions of their indexes, as shown
+        // Last: ended first, their threads call the window
+        xsynapse::agent::Seeker _seeker;
+        xsynapse::agent::Refresher _refresher;
 
         // ---------- Pre-Function -------- //
 
@@ -77,6 +83,8 @@ class MainWindow: public QWidget {
 
         /* state */
         void reload_(void);  // the vaults and the settings read again
+        void scanned_(void); // the indexes brought up to date; on the thread of the window
+        _nodiscard bool moved_(void); // an index was written by another connection since the last call
         void views_(void);   // after a change of the notes
         void watch_(void);
         void commit_(void);  // what the vaults ask to be committed by itself
@@ -110,6 +118,7 @@ class MainWindow: public QWidget {
         // A first vault asked when there is none; false: refused
         _nodiscard bool ensureVault(void);
         void follow(const std::string& target); // a [[link]], an id or a title
+        void catchUp(void); // the disk read here and now, for a note asked at the start
 
         // ---------- Constructor --------- //
 

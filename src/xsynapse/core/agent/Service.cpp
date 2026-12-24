@@ -35,7 +35,7 @@ void xsynapse::agent::Service::sync(void)
         });
         std::unique_ptr<xsynapse::index::Index> index = it != this->_indexes.end()
             ? std::move(*it) : std::make_unique<xsynapse::index::Index>(vault);
-        (void)index->refresh();
+        if (this->_scan) (void)index->refresh();
         const bool first = xsynapse::note::slug(index->vault().name()) == preferred;
         indexes.insert(first ? indexes.begin() : indexes.end(), std::move(index));
     }

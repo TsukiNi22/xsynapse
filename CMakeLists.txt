@@ -108,6 +108,7 @@ set(SRC_CORE
     src/xsynapse/core/access/rights.cpp
     src/xsynapse/core/agent/draft.cpp
     src/xsynapse/core/agent/reading.cpp
+    src/xsynapse/core/agent/Refresher.cpp
     src/xsynapse/core/agent/render.cpp
     src/xsynapse/core/agent/Seeker.cpp
     src/xsynapse/core/agent/Service.cpp

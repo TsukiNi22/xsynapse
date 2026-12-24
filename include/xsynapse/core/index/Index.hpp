@@ -25,7 +25,7 @@ File Description:
 
     #define _Attribute
     #include <utils/utils.hpp>    // _nodiscard
-    #include "../vault/Vault.hpp" // xsynapse::vault::Vault
+    #include "../vault/Vault.hpp" // xsynapse::vault::Vault, xsynapse::note::Note
     #include "Database.hpp"       // xsynapse::index::Database
     #include <string_view>        // std::string_view
     #include <functional>         // std::function
@@ -93,6 +93,13 @@ struct Refresh {
     std::vector<xsynapse::index::Broken> broken; // notes that could not be read
 };
 
+// A note read from the disk, not written yet
+struct Loaded {
+    std::string path;
+    std::string stamp;
+    xsynapse::note::Note note;
+};
+
     //----------------------------------------------------------------//
     /* CLASS */
 
@@ -105,7 +112,8 @@ class Index {
 
         void create_(void); // the tables, again when their shape changed
         _nodiscard std::string stamp_(const std::string& path) const; // dates and sizes of the files of a note
-        void add_(const std::string& path, const std::string& stamp);
+        void add_(const xsynapse::index::Loaded& loaded);
+        std::size_t store_(std::vector<xsynapse::index::Loaded>& batch); // written and emptied; how many
         void drop_(std::string_view path);
 
     public:
@@ -113,10 +121,13 @@ class Index {
         // ---------- Pre-Function -------- //
 
         /* writing */
-        xsynapse::index::Refresh refresh(void); // only what changed on disk
+        // Only what changed on disk, written by parts. stop: asked between two notes
+        xsynapse::index::Refresh refresh(const std::function<bool(void)>& stop = {});
         xsynapse::index::Refresh rebuild(void); // everything, vectors of unchanged sections kept
         void update(std::string_view path); // after a save
         void erase(std::string_view path); // after a removal
+        /* changes */
+        _nodiscard std::int64_t version(void) const; // another number once another connection has written
         /* notes */
         _nodiscard std::vector<xsynapse::index::NoteInfo> notes(const xsynapse::index::Filter& filter = {}) const; // sorted by path
         _nodiscard std::optional<xsynapse::index::NoteInfo> note(std::string_view path) const;

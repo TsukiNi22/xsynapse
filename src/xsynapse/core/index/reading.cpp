@@ -103,6 +103,13 @@ static xsynapse::index::Link read_link(const xsynapse::index::Statement& row)
     };
 }
 
+std::int64_t xsynapse::index::Index::version(void) const
+{
+    xsynapse::index::Statement row = this->_database.prepare("PRAGMA data_version");
+
+    return row.step() ? row.integer(0) : 0;
+}
+
 std::vector<xsynapse::index::NoteInfo> xsynapse::index::Index::notes(const xsynapse::index::Filter& filter) const
 {
     std::vector<std::string> values;

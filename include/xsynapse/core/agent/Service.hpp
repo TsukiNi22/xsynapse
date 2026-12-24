@@ -84,6 +84,7 @@ class Service {
         xsynapse::index::Indexes _indexes; // the default vault first
         xsynapse::search::Ranker _meaning;
         std::shared_ptr<xsynapse::meaning::IEmbedder> _embedder; // none: words only
+        bool _scan = true; // false: another thread brings the indexes up to date
 
         // ---------- Pre-Function -------- //
 
@@ -99,7 +100,7 @@ class Service {
 
         // ---------- Pre-Function -------- //
 
-        // Vaults opened and indexes brought up to date with the disk. Called by every operation
+        // Vaults opened and, unless setScan(false), indexes brought up to date with the disk. Called by every operation
         void sync(void);
 
         _nodiscard std::string read(xsynapse::agent::Session& session, const xsynapse::agent::Actor& actor,
@@ -119,6 +120,7 @@ class Service {
 
         _nodiscard inline const xsynapse::index::Indexes& indexes(void) const                                                {return this->_indexes;};
         _nodiscard inline const xsynapse::vault::Library& library(void) const                                                {return this->_library;};
+        inline void setScan(const bool scan)                                                                                 {this->_scan = scan;};
         _nodiscard inline std::string find(const xsynapse::agent::Actor& actor, const xsynapse::agent::FindRequest& request) {return xsynapse::agent::render_hits(this->search(actor, request));};
 
         // ---------- Constructor --------- //

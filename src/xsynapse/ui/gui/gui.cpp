@@ -51,6 +51,9 @@ int xsynapse::gui::run(const std::string& program, const xsynapse::vault::Places
     xsynapse::gui::MainWindow window(places);
     window.show();
     if (!window.ensureVault()) return OK;
-    if (!note.empty()) window.follow(note);
+    if (!note.empty()) {
+        window.catchUp();
+        window.follow(note);
+    }
     return QApplication::exec();
 }

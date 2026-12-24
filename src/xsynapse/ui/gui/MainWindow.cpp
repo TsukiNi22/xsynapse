@@ -53,6 +53,8 @@ static constexpr unsigned COMMIT_EVERY = 10;  // ticks
 xsynapse::gui::MainWindow::MainWindow(const xsynapse::vault::Places& places)
 : _places{places}, _seeker{places, [this](void) {
     (void)QMetaObject::invokeMethod(this, [this](void) {this->answered_();}, Qt::QueuedConnection);
+}}, _refresher{places, [this](void) {
+    (void)QMetaObject::invokeMethod(this, [this](void) {this->scanned_();}, Qt::QueuedConnection);
 }}
 {
     QVBoxLayout* page = new QVBoxLayout(this);
@@ -114,6 +116,7 @@ QWidget* xsynapse::gui::MainWindow::topBar_(void)
     button("sync", x::ui::ButtonKind::Ghost, [this]() {
         this->guard_([this]() {
             xsynapse::gui::open_sync(this, this->_texts, this->_service->library());
+            this->_refresher.ask(); // what a pull brought
             this->views_();
         });
     });
@@ -204,12 +207,40 @@ void xsynapse::gui::MainWindow::reload_(void)
     std::unique_ptr<xsynapse::agent::Service> service
         = std::make_unique<xsynapse::agent::Service>(xsynapse::vault::Library(this->_places));
 
+    // A big vault is indexed by another thread, the window shows what is there meanwhile
+    service->setScan(false);
     service->sync();
     this->_service = std::move(service);
     this->_seeker.reload(); // its vaults and the model server of the settings
     this->_around->setIndexes(&this->_service->indexes());
     this->_graph->setIndexes(&this->_service->indexes());
+    (void)this->moved_();
     this->views_();
+    this->_refresher.ask();
+}
+
+bool xsynapse::gui::MainWindow::moved_(void)
+{
+    std::vector<std::string> now;
+
+    for (const std::unique_ptr<xsynapse::index::Index>& index: this->_service->indexes())
+        now.push_back(index->vault().name() + ":" + std::to_string(index->version()));
+    if (now == this->_seen) return false;
+    this->_seen = std::move(now);
+    return true;
+}
+
+void xsynapse::gui::MainWindow::scanned_(void)
+{
+    const std::string error = this->_refresher.takeError();
+
+    if (!error.empty() && error != this->_scanError)
+        x::ui::show_toast(this, QString::fromStdString(error), x::ui::Tone::Warn, 8000);
+    this->_scanError = error;
+    if (this->_service == nullptr) return;
+    this->guard_([this]() {
+        if (this->moved_()) this->views_();
+    });
 }
 
 void xsynapse::gui::MainWindow::ask_(const std::string& query, const std::string& mode)
@@ -244,22 +275,10 @@ void xsynapse::gui::MainWindow::views_(void)
 
 void xsynapse::gui::MainWindow::watch_(void)
 {
-    bool changed = false;
-
     if (this->_service == nullptr) return;
     ++this->_ticks;
-    this->guard_([this, &changed]() {
-        for (const std::unique_ptr<xsynapse::index::Index>& index: this->_service->indexes()) {
-            const xsynapse::index::Refresh refresh = index->refresh();
-            changed = changed || refresh.changed > 0 || refresh.removed > 0;
-        }
-        if (this->_ticks % VAULTS_EVERY == 0) {
-            const std::size_t before = this->_service->indexes().size();
-            this->_service->sync();
-            changed = changed || before != this->_service->indexes().size();
-        }
-        if (changed) this->views_();
-    });
+    if (this->_ticks % VAULTS_EVERY == 0) this->guard_([this]() {this->_service->sync();});
+    this->_refresher.ask(); // the views follow in scanned_()
     if (this->_ticks % COMMIT_EVERY == 0) this->commit_();
 }
 
@@ -299,8 +318,19 @@ void xsynapse::gui::MainWindow::open_(const std::string& vault, const std::strin
     });
 }
 
+void xsynapse::gui::MainWindow::catchUp(void)
+{
+    if (this->_service == nullptr) return;
+    this->guard_([this]() {
+        for (const std::unique_ptr<xsynapse::index::Index>& index: this->_service->indexes())
+            (void)index->refresh();
+        this->views_();
+    });
+}
+
 void xsynapse::gui::MainWindow::follow(const std::string& target)
 {
+    if (this->_service == nullptr) return;
     this->guard_([this, &target]() {
         const std::vector<xsynapse::note::Link> links = xsynapse::note::links_of("[[" + target + "]]");
         const std::string name = links.empty() ? target : links.front().target;
