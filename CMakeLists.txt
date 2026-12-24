@@ -36,7 +36,7 @@ endif()
 
 find_package(SQLite3 REQUIRED) # the index, built with FTS5
 # Searched as files: the same calls work with the sysroot of MinGW
-find_path(ZSTD_INCLUDE zstd.h REQUIRED)
+find_path(ZSTD_INCLUDE zstd.h PATH_SUFFIXES zstd REQUIRED) # mingw64-zstd of Fedora: include/zstd/
 find_library(ZSTD_LIBRARY NAMES zstd REQUIRED)
 find_path(PCRE2_INCLUDE pcre2.h REQUIRED)
 find_library(PCRE2_LIBRARY NAMES pcre2-8 REQUIRED)
