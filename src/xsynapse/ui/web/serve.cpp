@@ -81,6 +81,72 @@ static void show_code(xsynapse::web::Gate& gate, const x::net::Exposure& exposur
     output << "pairing code: " << gate.code().display() << " (one device)" << std::endl;
 }
 
+// What a page, an agent and, when shared, a device to pair may ask
+static void add_routes(x::net::Server& server, xsynapse::web::Site& site, xsynapse::web::Gate& gate,
+    xsynapse::web::RemoteAgents& agents, x::app::Worker& worker, x::web::Assets& assets)
+{
+    const x::net::AsyncHandler api = [&site, &gate, &worker](const x::net::Request& request, x::net::Reply reply) {
+        const std::optional<xsynapse::web::Visitor> visitor = gate.visitor(request);
+
+        if (!visitor) {
+            reply(xsynapse::web::failure(403, "not allowed"));
+            return;
+        }
+        const std::string page = search_page(*visitor, request);
+        const std::uint64_t number = site.searches().ask(page);
+        worker.post([&site, &gate, visitor = *visitor, request, reply, page, number](void) {
+            if (!site.searches().start(page, number)) {
+                reply(xsynapse::web::failure(409, "replaced by a newer search"));
+                return;
+            }
+            reply(xsynapse::web::api_answer(site, gate, visitor, request));
+            site.searches().done();
+        });
+    };
+
+    server.routeAsync("GET", "/api/*", api);
+    server.routeAsync("POST", "/api/*", api);
+    server.routeAsync("POST", "/mcp", [&agents, &worker](const x::net::Request& request, x::net::Reply reply) {
+        worker.post([&agents, request, reply](void) {reply(agents.answer(request));});
+    });
+    server.fallback([&gate, &assets](const x::net::Request& request) {return xsynapse::web::page_answer(gate, assets, request);});
+}
+
+// Opened to others: the peers the way accepts, and pairing
+static void add_shared_routes(x::net::Server& server, x::net::Exposure& exposure, xsynapse::web::Gate& gate)
+{
+    server.filter([&exposure](const x::net::IpAddress& peer) {return exposure.refusalOf(peer).empty();});
+    server.route("POST", "/pair", [&gate](const x::net::Request& request) {return xsynapse::web::pair_answer(gate, request);});
+}
+
+// The certificate and the endpoints of the way may change while serving. Every argument outlives the exposure
+static void watch_exposure(x::net::Exposure& exposure, std::shared_ptr<x::security::Context>& tls, xsynapse::web::Gate& gate,
+    std::set<std::string>& shown, const std::string& fingerprint, std::ostream& output)
+{
+    exposure.onCertificate([&exposure, &tls]() {
+        const std::optional<x::net::TailnetCertificate> named = exposure.certificate();
+
+        if (named && tls) tls->setNamed(named->name, named->identity);
+    });
+    exposure.onChanged([&exposure, &gate, &shown, &fingerprint, &output]() {
+        bool added = false;
+
+        for (const x::net::Endpoint& endpoint: exposure.endpoints()) {
+            const std::string host = endpoint.url.substr(endpoint.url.find("//") + 2);
+            gate.access().allow(host, endpoint.url);
+            if (!endpoint.ip.empty()) {
+                const std::string numeric = endpoint.ip + ":" + std::to_string(endpoint.port);
+                gate.access().allow(numeric, "https://" + numeric);
+            }
+            if (!shown.insert(endpoint.url).second) continue;
+            added = true;
+            output << endpoint.label << ": " << endpoint.url << " (" << endpoint.reach << ")\n";
+            if (!endpoint.endToEnd) output << "warning: this relay can read what is exchanged\n";
+        }
+        if (added) show_code(gate, exposure, fingerprint, output);
+    });
+}
+
 int xsynapse::web::serve(xsynapse::web::Site& site, const xsynapse::web::ServeOptions& chosen, std::ostream& output)
 {
     const bool shared = chosen.way.has_value();
@@ -111,60 +177,12 @@ int xsynapse::web::serve(xsynapse::web::Site& site, const xsynapse::web::ServeOp
     options.port = chosen.port;
     options.limits.body = MOST_BODY;
 
-    // Routes
-    const x::net::AsyncHandler api = [&site, &gate, &worker](const x::net::Request& request, x::net::Reply reply) {
-        const std::optional<xsynapse::web::Visitor> visitor = gate.visitor(request);
-
-        if (!visitor) {
-            reply(xsynapse::web::failure(403, "not allowed"));
-            return;
-        }
-        const std::string page = search_page(*visitor, request);
-        const std::uint64_t number = site.searches().ask(page);
-        worker.post([&site, &gate, visitor = *visitor, request, reply, page, number](void) {
-            if (!site.searches().start(page, number)) {
-                reply(xsynapse::web::failure(409, "replaced by a newer search"));
-                return;
-            }
-            reply(xsynapse::web::api_answer(site, gate, visitor, request));
-            site.searches().done();
-        });
-    };
-    server.routeAsync("GET", "/api/*", api);
-    server.routeAsync("POST", "/api/*", api);
-    server.routeAsync("POST", "/mcp", [&agents, &worker](const x::net::Request& request, x::net::Reply reply) {
-        worker.post([&agents, request, reply](void) {reply(agents.answer(request));});
-    });
+    add_routes(server, site, gate, agents, worker, assets);
     if (shared) {
         options.address = "0.0.0.0";
-        server.filter([&exposure](const x::net::IpAddress& peer) {return exposure.refusalOf(peer).empty();});
-        server.route("POST", "/pair", [&gate](const x::net::Request& request) {return xsynapse::web::pair_answer(gate, request);});
+        add_shared_routes(server, exposure, gate);
     }
-    server.fallback([&gate, &assets](const x::net::Request& request) {return xsynapse::web::page_answer(gate, assets, request);});
-
-    // What changes while serving
-    exposure.onCertificate([&exposure, &tls]() {
-        const std::optional<x::net::TailnetCertificate> named = exposure.certificate();
-
-        if (named && tls) tls->setNamed(named->name, named->identity);
-    });
-    exposure.onChanged([&exposure, &gate, &shown, &fingerprint, &output]() {
-        bool added = false;
-
-        for (const x::net::Endpoint& endpoint: exposure.endpoints()) {
-            const std::string host = endpoint.url.substr(endpoint.url.find("//") + 2);
-            gate.access().allow(host, endpoint.url);
-            if (!endpoint.ip.empty()) {
-                const std::string numeric = endpoint.ip + ":" + std::to_string(endpoint.port);
-                gate.access().allow(numeric, "https://" + numeric);
-            }
-            if (!shown.insert(endpoint.url).second) continue;
-            added = true;
-            output << endpoint.label << ": " << endpoint.url << " (" << endpoint.reach << ")\n";
-            if (!endpoint.endToEnd) output << "warning: this relay can read what is exchanged\n";
-        }
-        if (added) show_code(gate, exposure, fingerprint, output);
-    });
+    watch_exposure(exposure, tls, gate, shown, fingerprint, output);
 
     const std::function<void(void)> started = [&]() {
         gate.access().bind(server.port(), shared ? "https" : "http");
