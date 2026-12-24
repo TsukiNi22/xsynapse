@@ -38,7 +38,7 @@ void xsynapse::agent::Seeker::open_(void)
             [this](void) {return this->_asked != this->_running;}));
     } catch (const utils::exception::IException& error) {
         // Without its model server the search goes on with words
-        this->_warning = "no search by meaning: " + error.info();
+        this->_warning = std::string("no search by meaning: ") + error.info();
     }
     this->_service = std::move(service);
 }

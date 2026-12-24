@@ -23,6 +23,8 @@ File Description:
 #include "xsynapse/core/sync/Repo.hpp"
 #include <x/app/process/Command.hpp>
 #include <x/app/system.hpp>
+#include <algorithm>
+#include <chrono>
 #include <mutex>
 
 static constexpr std::size_t MOST_OUTPUT = 32 * 1024 * 1024; // bytes

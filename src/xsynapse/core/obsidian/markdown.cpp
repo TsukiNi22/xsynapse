@@ -21,6 +21,7 @@ File Description:
 #include "xsynapse/core/note/format.hpp"
 #include <algorithm>
 #include <sstream>
+#include <utility>
 #include <cctype>
 
 static constexpr std::size_t SHORT = 200; // bytes a brief may keep without being cut

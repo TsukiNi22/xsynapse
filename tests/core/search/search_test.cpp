@@ -24,6 +24,9 @@ File Description:
 #include "xsynapse/core/search/grep.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <string_view>
+#include <string>
+#include <vector>
 
 static xsynapse::search::Results find(xsynapse::test::World& world, const std::string& text, const xsynapse::search::Options& options = {})
 {

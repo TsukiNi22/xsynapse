@@ -25,6 +25,8 @@ File Description:
 #include "xsynapse/core/note/Note.hpp"
 #include <x/app/paths/files.hpp>
 #include <algorithm>
+#include <optional>
+#include <memory>
 
 static void refuse(const utils::exception::InternalCode code, const std::string& reason)
 {

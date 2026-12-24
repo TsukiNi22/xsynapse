@@ -26,6 +26,7 @@ File Description:
 #include "xsynapse/core/graph/graph.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <string>
 #include <cmath>
 
 // a <-> b -> c, and d alone

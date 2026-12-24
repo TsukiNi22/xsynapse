@@ -27,6 +27,7 @@ File Description:
 #include "widgets.hpp"
 #include <gtest/gtest.h>
 #include <memory>
+#include <string>
 
 class NotePaneTest: public ::testing::Test {
     protected:

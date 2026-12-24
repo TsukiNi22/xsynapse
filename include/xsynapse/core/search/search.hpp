@@ -50,7 +50,7 @@ struct Hit {
 
 struct Options {
     xsynapse::search::Mode mode = xsynapse::search::Mode::Auto;
-    std::vector<std::string> folders; // added to the ones of the query
+    std::vector<std::string> folders = {}; // added to the ones of the query
     std::size_t most = 5;
 };
 

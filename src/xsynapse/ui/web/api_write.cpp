@@ -22,6 +22,8 @@ File Description:
 #include "xsynapse/core/edit/operations.hpp"
 #include "xsynapse/core/vault/places.hpp"
 #include "xsynapse/ui/web/api.hpp"
+#include <optional>
+#include <utility>
 #include <array>
 
 static std::string text(const x::app::Value& body, const char* key)

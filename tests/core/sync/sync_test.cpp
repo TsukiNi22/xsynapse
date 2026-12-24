@@ -24,6 +24,8 @@ File Description:
 #include "xsynapse/core/sync/Repo.hpp"
 #include "copies.hpp"
 #include <gtest/gtest.h>
+#include <string>
+#include <vector>
 
 TEST(Secrets, FindsThemWithoutRepeatingThem)
 {

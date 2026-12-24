@@ -65,8 +65,8 @@ struct SectionRow {
 };
 
 struct Filter {
-    std::vector<std::string> folders; // with their sub folders, empty: all
-    std::vector<std::string> tags; // every one asked
+    std::vector<std::string> folders = {}; // with their sub folders, empty: all
+    std::vector<std::string> tags = {}; // every one asked
 };
 
 struct Scored {

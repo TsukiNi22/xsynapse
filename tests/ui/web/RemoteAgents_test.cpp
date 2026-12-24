@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/ui/web/RemoteAgents.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <string>
 
 static x::net::Request call(const std::string& key, const std::string& method)
 {

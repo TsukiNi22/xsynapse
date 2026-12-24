@@ -25,6 +25,8 @@ File Description:
 #include <x/app/paths/files.hpp>
 #include <algorithm>
 #include <charconv>
+#include <optional>
+#include <utility>
 #include <array>
 
 static std::string parameter(const xsynapse::web::Call& call, std::string_view name)
@@ -48,13 +50,13 @@ static x::app::Value state(const xsynapse::web::Call& call)
 
     value["me"] = {
         {"name", call.visitor.actor.name},
-        {"level", std::string(xsynapse::access::level_name(call.visitor.actor.grant.level))},
+        {"level", std::string(xsynapse::access::level_name(xsynapse::access::lowest_level(call.visitor.actor.grant)))},
         {"local", call.visitor.device.empty()},
     };
     return value;
 }
 
-static x::app::Value note(const xsynapse::web::Call& call)
+static x::app::Value one_note(const xsynapse::web::Call& call)
 {
     const xsynapse::index::Index& index = xsynapse::web::index_named(call, parameter(call, "vault"));
     const std::string path = parameter(call, "path");
@@ -75,7 +77,7 @@ static x::app::Value open_link(const xsynapse::web::Call& call)
     return {{"vault", found.index->vault().name()}, {"path", found.path}};
 }
 
-static x::app::Value search(const xsynapse::web::Call& call)
+static x::app::Value hits(const xsynapse::web::Call& call)
 {
     return xsynapse::web::hits_value(call.service.search(call.visitor.actor, {
         .query = parameter(call, "q"),
@@ -85,7 +87,7 @@ static x::app::Value search(const xsynapse::web::Call& call)
     }));
 }
 
-static x::app::Value graph(const xsynapse::web::Call& call)
+static x::app::Value drawn(const xsynapse::web::Call& call)
 {
     xsynapse::graph::View view;
     const std::string folder = parameter(call, "folder");
@@ -145,8 +147,8 @@ static x::app::Value devices(const xsynapse::web::Call& call)
 std::optional<x::app::Value> xsynapse::web::read_route(const xsynapse::web::Call& call)
 {
     static constexpr std::array<std::pair<std::string_view, x::app::Value (*)(const xsynapse::web::Call&)>, 8> ROUTES = {{
-        {"/api/state", state}, {"/api/note", note}, {"/api/open", open_link}, {"/api/search", search},
-        {"/api/graph", graph}, {"/api/history", history}, {"/api/trash", trash}, {"/api/devices", devices},
+        {"/api/state", state}, {"/api/note", one_note}, {"/api/open", open_link}, {"/api/search", hits},
+        {"/api/graph", drawn}, {"/api/history", history}, {"/api/trash", trash}, {"/api/devices", devices},
     }};
 
     for (const auto &[path, route]: ROUTES)

@@ -25,6 +25,9 @@ File Description:
 #include "xsynapse/core/note/format.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <utility>
+#include <string>
+#include <vector>
 
 TEST(Browse, TreeByVaultAndFolder)
 {

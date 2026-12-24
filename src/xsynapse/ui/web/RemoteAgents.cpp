@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/ui/web/RemoteAgents.hpp"
 #include "xsynapse/ui/web/api.hpp"
 #include <x/mcp/http.hpp>
+#include <mutex>
 
 xsynapse::web::Remote::Remote(xsynapse::agent::Service& service, const xsynapse::agent::Actor& actor)
 : client{.service = service, .actor = actor}, server{xsynapse::mcp::server_info(), this->registry}

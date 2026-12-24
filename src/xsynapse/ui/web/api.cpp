@@ -21,6 +21,9 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsynapse/ui/web/api.hpp"
 #include <exception>
+#include <optional>
+#include <memory>
+#include <mutex>
 
 x::net::Response xsynapse::web::failure(const int status, std::string_view message)
 {
@@ -78,7 +81,9 @@ void xsynapse::web::require_level(const xsynapse::web::Call& call, const xsynaps
     std::string_view vault, std::string_view folder)
 {
     const xsynapse::access::Grant& grant = call.visitor.actor.grant;
-    const bool allowed = vault.empty() ? grant.level >= needed : xsynapse::access::allows(grant, needed, vault, folder);
+    const bool allowed = vault.empty()
+        ? xsynapse::access::lowest_level(grant) >= needed
+        : xsynapse::access::allows(grant, needed, vault, folder);
 
     if (!allowed)
         throw utils::exception::ErrorException(utils::exception::InternalCode::UnauthorizedCall,

@@ -51,7 +51,7 @@ void xsynapse::agent::Refresher::scan_(void)
             }
         }
     } catch (const utils::exception::IException& error) {
-        this->failed_("not indexed: " + error.info());
+        this->failed_(std::string("not indexed: ") + error.info());
     } catch (const std::exception& error) {
         this->failed_("not indexed: " + std::string(error.what()));
     }

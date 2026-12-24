@@ -27,6 +27,7 @@ File Description:
 #include <x/security/crypto/hash.hpp>
 #include <x/app/paths/files.hpp>
 #include <algorithm>
+#include <optional>
 #include <set>
 
 static constexpr std::size_t MOST_NOTE = 4 * 1024 * 1024; // bytes of one Markdown file

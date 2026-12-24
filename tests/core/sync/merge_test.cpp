@@ -21,6 +21,8 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsynapse/core/sync/merge.hpp"
 #include <gtest/gtest.h>
+#include <string>
+#include <vector>
 
 static xsynapse::note::Note note_of(const std::vector<std::string>& briefs)
 {

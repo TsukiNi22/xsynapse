@@ -22,6 +22,9 @@ File Description:
 #include "xsynapse/core/edit/operations.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <string>
+#include <vector>
+#include <memory>
 
 static xsynapse::index::Indexes indexes_of(const xsynapse::test::World& world)
 {

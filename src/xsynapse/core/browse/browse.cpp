@@ -18,7 +18,10 @@ File Description:
 \**************************************************************/
 
 #include "xsynapse/core/browse/browse.hpp"
+#include <functional>
 #include <algorithm>
+#include <optional>
+#include <memory>
 #include <map>
 #include <set>
 

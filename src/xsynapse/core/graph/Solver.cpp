@@ -26,7 +26,8 @@ void xsynapse::graph::Solver::advance_(const std::uint64_t drawing, const std::s
 {
     if (drawing != this->_drawing) return; // another graph was asked for meanwhile
     const std::uint64_t change = this->_change;
-    for (std::size_t i = 0; i < steps && drawing == this->_drawing && this->_layout.step(); ++i);
+    for (std::size_t i = 0; i < steps && drawing == this->_drawing && this->_layout.step(); ++i)
+        ;
 
     {
         const std::lock_guard<std::mutex> held(this->_lock);

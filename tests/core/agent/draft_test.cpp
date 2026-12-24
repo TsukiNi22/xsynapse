@@ -21,6 +21,8 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsynapse/core/agent/draft.hpp"
 #include <gtest/gtest.h>
+#include <string>
+#include <vector>
 
 TEST(Draft, ReadsTitleTagsAndSections)
 {

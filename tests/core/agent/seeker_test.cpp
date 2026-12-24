@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/core/agent/Seeker.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <optional>
 #include <atomic>
 
 TEST(Seeker, AnswersTheLastQuestionAskedOnce)

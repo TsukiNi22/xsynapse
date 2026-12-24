@@ -4,7 +4,6 @@
 /build
 /build-*
 /xsynapse
-/unit_tests
 compile_commands.json
 /.cache
 

@@ -21,7 +21,10 @@ File Description:
 #include <utils/utils.hpp>
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <optional>
 #include <fstream>
+#include <string>
+#include <vector>
 
 TEST(Index, FollowsTheFiles)
 {

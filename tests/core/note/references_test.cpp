@@ -22,6 +22,8 @@ File Description:
 #include "xsynapse/core/note/references.hpp"
 #include "xsynapse/core/note/Note.hpp"
 #include <gtest/gtest.h>
+#include <string>
+#include <vector>
 
 TEST(References, ReadsSectionsRangesAndSeveralNotes)
 {

@@ -27,6 +27,8 @@ File Description:
 #include "widgets.hpp"
 #include <gtest/gtest.h>
 #include <memory>
+#include <string>
+#include <vector>
 
 // The tree of two notes: "zeta" at the top, "alpha" in work/deep
 class SidebarTest: public ::testing::Test {

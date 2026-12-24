@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/core/settings/Settings.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <string>
 
 TEST(Settings, DefaultsThenKept)
 {

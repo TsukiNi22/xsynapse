@@ -18,8 +18,11 @@ File Description:
 \**************************************************************/
 
 #include "xsynapse/core/graph/graph.hpp"
+#include <functional>
 #include <algorithm>
+#include <utility>
 #include <cctype>
+#include <memory>
 #include <map>
 #include <set>
 

@@ -24,6 +24,8 @@ File Description:
 #include "widgets.hpp"
 #include <gtest/gtest.h>
 #include <memory>
+#include <string>
+#include <vector>
 
 class PaletteTest: public ::testing::Test {
     protected:

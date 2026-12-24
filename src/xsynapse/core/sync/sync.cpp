@@ -27,6 +27,7 @@ File Description:
 #include <x/app/paths/files.hpp>
 #include <algorithm>
 #include <sstream>
+#include <chrono>
 
 static constexpr std::size_t MOST_NAMED = 5; // files named in a commit message
 static constexpr unsigned MOST_DEPTH = 3;    // of the search of vaults
@@ -200,7 +201,6 @@ std::vector<std::string> xsynapse::sync::secrets_of(const xsynapse::vault::Vault
     const std::string upstream = upstream_of(repo);
     std::vector<std::string> found;
     std::string file;
-    std::size_t line = 0;
 
     // Every line ever added by what would leave: a secret removed later is still sent
     const std::string history = repo.check({"log", "--patch", "--no-color", "--no-ext-diff", "--no-textconv", "--pretty=format:",
@@ -208,9 +208,7 @@ std::vector<std::string> xsynapse::sync::secrets_of(const xsynapse::vault::Vault
     for (const std::string& text: lines_of(history)) {
         if (text.starts_with("+++ ")) {
             file = text.size() > 6 ? text.substr(6) : "";
-            line = 0;
         } else if (text.starts_with('+')) {
-            ++line;
             for (const xsynapse::sync::Secret& secret: xsynapse::sync::find_secrets(std::string_view(text).substr(1)))
                 found.push_back(file + ": " + secret.kind);
         }

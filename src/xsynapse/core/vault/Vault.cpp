@@ -24,6 +24,7 @@ File Description:
 #include "xsynapse/core/note/format.hpp"
 #include <x/app/paths/files.hpp>
 #include <algorithm>
+#include <optional>
 #include <set>
 
 static constexpr std::size_t PART_LIMIT = 4096; // bytes of a detail kept in the note

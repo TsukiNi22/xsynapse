@@ -22,6 +22,9 @@ File Description:
 #include "xsynapse/core/agent/Service.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <filesystem>
+#include <string>
+#include <vector>
 
 using xsynapse::access::Level;
 
@@ -136,4 +139,41 @@ TEST(Service, ShowsLinksBothWays)
     EXPECT_NE(from.find("-> ? Missing"), std::string::npos) << from;
     EXPECT_NE(from.find("-> "), std::string::npos);
     EXPECT_NE(service.links(actor, "Beta").find("<- "), std::string::npos);
+}
+
+TEST(Service, WritesWhereTheGrantHolds)
+{
+    xsynapse::test::World world;
+    world.library().add("home", world.path("home-vault"));
+    xsynapse::agent::Service service(world.library());
+    xsynapse::agent::Session session;
+    // "work", the default vault, is closed; in "home" one folder only is shared
+    const xsynapse::agent::Actor actor{"claude",
+        {xsynapse::access::Level::Edit, {}, {}, {{"work", {}}, {"home", {xsynapse::access::Level::Add, {"inbox"}}}}}};
+
+    (void)service.write(session, actor, {.text = "# New\nfact: one", .ref = "", .in = ""});
+    EXPECT_TRUE(std::filesystem::exists(world.path("home-vault/inbox/new.syn")));
+    EXPECT_EQ(service.list(actor, "").find("work"), std::string::npos);
+    EXPECT_NE(service.find(actor, {.query = "fact", .mode = "", .in = ""}).find("New"), std::string::npos);
+}
+
+TEST(Service, GivesWhatIsListedAsData)
+{
+    xsynapse::test::World world;
+    (void)world.note("tools", "Alpha", "see [[Beta]] and [[Missing]]");
+    (void)world.note("", "Beta", "the other");
+    xsynapse::agent::Service service(world.library());
+    const xsynapse::agent::Actor actor;
+
+    const std::vector<xsynapse::agent::Counts> counts = service.counts(actor);
+    ASSERT_EQ(counts.size(), 1u);
+    EXPECT_EQ(counts.front().notes, 2u);
+    EXPECT_EQ(counts.front().folders.at("tools"), 1u);
+    const xsynapse::agent::Listing listing = service.notes(actor, "tools");
+    ASSERT_EQ(listing.notes.size(), 1u);
+    EXPECT_EQ(listing.notes.front().note.title, "Alpha");
+    const xsynapse::agent::Ties ties = service.ties(actor, "Alpha");
+    EXPECT_EQ(ties.note.title, "Alpha");
+    EXPECT_EQ(ties.ties.size(), 2u);
+    EXPECT_EQ(service.fetch(actor, "Beta").front().note.title, "Beta");
 }

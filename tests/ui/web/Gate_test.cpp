@@ -22,6 +22,8 @@ File Description:
 #include "xsynapse/ui/web/Gate.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <optional>
+#include <string>
 
 static x::net::Request request(const std::string& method, const std::string& host, const std::string& cookie = "",
     const std::string& origin = "")

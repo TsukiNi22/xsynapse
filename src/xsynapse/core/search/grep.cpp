@@ -22,6 +22,7 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsynapse/core/search/grep.hpp"
+#include <cstdint>
 #include <string>
 
 #define PCRE2_CODE_UNIT_WIDTH 8

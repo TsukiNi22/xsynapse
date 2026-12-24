@@ -23,6 +23,7 @@ File Description:
 #include "xsynapse/core/meaning/meaning.hpp"
 #include "xsynapse/core/meaning/codec.hpp"
 #include <algorithm>
+#include <cstdint>
 
 static constexpr std::size_t BATCH = 32; // sections of one request
 static constexpr std::size_t LONGEST = 4000; // bytes of a section read by the model

@@ -52,6 +52,11 @@ static void require(const xsynapse::agent::Actor& actor, const xsynapse::access:
             "not allowed: needs the right to " + std::string(xsynapse::access::level_name(needed)) + " in " + vault);
 }
 
+static bool may_add(const xsynapse::agent::Actor& actor, const xsynapse::index::Index& index)
+{
+    return xsynapse::access::share_of(actor.grant, index.vault().name()).level >= xsynapse::access::Level::Add;
+}
+
 static std::string append_text(const std::string& body, const std::string& more)
 {
     if (body.empty()) return more;
@@ -104,8 +109,11 @@ std::string xsynapse::agent::Service::create_(xsynapse::agent::Session& session,
 
     if (draft.title.empty()) refuse(utils::exception::InternalCode::InvalidArgument, "a new note starts with \"# Title\"");
     for (const std::unique_ptr<xsynapse::index::Index>& index: this->_indexes) {
-        if (target == nullptr && (scope.vault.empty() || scope.vault == xsynapse::note::slug(index->vault().name())))
-            target = index.get();
+        // The default vault comes first: left only when the writer may add nothing there
+        const bool wanted = scope.vault.empty()
+            ? target == nullptr || (!may_add(actor, *target) && may_add(actor, *index))
+            : scope.vault == xsynapse::note::slug(index->vault().name());
+        if (wanted) target = index.get();
         for (const xsynapse::index::NoteInfo& note: index->notes()) {
             if (found < MOST_DUPLICATES && xsynapse::note::slug(note.title) == xsynapse::note::slug(draft.title)
                 && xsynapse::access::allows(actor.grant, xsynapse::access::Level::Read, index->vault().name(), note.folder)) {
@@ -120,7 +128,10 @@ std::string xsynapse::agent::Service::create_(xsynapse::agent::Session& session,
             "same title exists:" + duplicates + " (ref=<id> adds sections, or change the title)");
 
     const xsynapse::vault::Vault& vault = target->vault();
-    const std::string folder = scope.folder.empty() ? "" : xsynapse::vault::safe_folder(scope.folder);
+    const std::vector<std::string> shared = xsynapse::access::share_of(actor.grant, vault.name()).folders;
+    // One shared folder and none asked: the note goes there
+    const std::string asked = scope.folder.empty() && shared.size() == 1 ? shared.front() : scope.folder;
+    const std::string folder = asked.empty() ? "" : xsynapse::vault::safe_folder(asked);
     require(actor, xsynapse::access::Level::Add, vault.name(), folder);
 
     xsynapse::note::Note note;

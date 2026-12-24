@@ -18,6 +18,7 @@ File Description:
 \**************************************************************/
 
 #include "xsynapse/core/browse/preview.hpp"
+#include <algorithm>
 #include <cctype>
 
 // Kept readable in an address: the rest as %XX

@@ -29,6 +29,7 @@ File Description:
     #include "xsynapse/core/index/Index.hpp"   // xsynapse::index::Index
     #include <x/testkit/Sandbox.hpp>           // x::testkit::Sandbox
     #include <string_view>                     // std::string_view
+    #include <filesystem>                      // std::filesystem
     #include <string>                          // std::string
 
     //----------------------------------------------------------------//

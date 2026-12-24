@@ -23,7 +23,10 @@ File Description:
 #include "support.hpp"
 #include <x/app/paths/files.hpp>
 #include <gtest/gtest.h>
+#include <filesystem>
 #include <algorithm>
+#include <string>
+#include <vector>
 
 static xsynapse::setup::Home home_of(const xsynapse::test::World& world)
 {

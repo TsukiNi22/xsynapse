@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/core/note/references.hpp"
 #include <algorithm>
 #include <charconv>
+#include <cctype>
 
 static constexpr unsigned MAX_RANGE = 100; // sections asked by one "1-N"
 

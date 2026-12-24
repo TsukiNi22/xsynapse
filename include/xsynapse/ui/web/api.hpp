@@ -31,6 +31,7 @@ File Description:
     #include <x/net/http/Response.hpp>   // x::net::Response
     #include <x/net/http/Request.hpp>    // x::net::Request
     #include <string_view>               // std::string_view
+    #include <optional>                  // std::optional
     #include <string>                    // std::string
 
     //----------------------------------------------------------------//

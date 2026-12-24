@@ -35,6 +35,7 @@ set(SRC_TESTS
 
     # Core (sub-part: agents)
     core/access/rights_test.cpp
+    core/agent/builder_test.cpp
     core/agent/draft_test.cpp
     core/agent/refresher_test.cpp
     core/agent/seeker_test.cpp
@@ -70,6 +71,7 @@ if(XSYNAPSE_GUI AND TARGET x::ui)
     )
 endif()
 add_executable(unit_tests ${SRC_TESTS})
+set_target_properties(unit_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}) # not the sources
 
 # =========================
 # Dependencies

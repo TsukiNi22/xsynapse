@@ -24,6 +24,8 @@ File Description:
 #include <x/app/paths/files.hpp>
 #include <x/app/text.hpp>
 #include <unordered_map>
+#include <system_error>
+#include <filesystem>
 #include <algorithm>
 #include <set>
 

@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/ui/web/api.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <string>
 
 struct Page {
     xsynapse::test::World world;

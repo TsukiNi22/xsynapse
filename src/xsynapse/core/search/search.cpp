@@ -24,7 +24,9 @@ File Description:
 #include "xsynapse/core/search/grep.hpp"
 #include <x/app/text.hpp>
 #include <algorithm>
+#include <optional>
 #include <cstdint>
+#include <utility>
 #include <map>
 
 static constexpr std::size_t POOL = 100; // sections ranked before the cut

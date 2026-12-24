@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/core/search/query.hpp"
 #include "xsynapse/core/vault/places.hpp"
 #include <algorithm>
+#include <cctype>
 
 static constexpr std::size_t SENTENCE = 5; // words from which the meaning is asked
 static constexpr std::size_t PREFIX_FROM = 4; // bytes of a word also searched as a beginning
@@ -108,7 +109,7 @@ xsynapse::search::Mode xsynapse::search::choose_mode(const xsynapse::search::Que
 }
 
 // "..." with its quotes doubled: nothing of the text is read as an FTS5 operator
-static std::string quoted(std::string_view word)
+static std::string fts_term(std::string_view word)
 {
     std::string result = "\"";
 
@@ -125,14 +126,14 @@ std::string xsynapse::search::fts_query(const xsynapse::search::Query& query, co
     std::string wanted;
 
     for (const std::string& phrase: query.phrases)
-        wanted += (wanted.empty() ? "" : std::string(joint)) + quoted(phrase);
+        wanted += (wanted.empty() ? "" : std::string(joint)) + fts_term(phrase);
     for (const std::string& word: query.words) {
         const bool prefix = any && word.size() >= PREFIX_FROM;
-        wanted += (wanted.empty() ? "" : std::string(joint)) + quoted(word) + (prefix ? "*" : "");
+        wanted += (wanted.empty() ? "" : std::string(joint)) + fts_term(word) + (prefix ? "*" : "");
     }
     if (wanted.empty()) return "";
     std::string result = "(" + wanted + ")";
     for (const std::string& word: query.excluded)
-        result += " NOT " + quoted(word);
+        result += " NOT " + fts_term(word);
     return result;
 }

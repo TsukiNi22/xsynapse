@@ -71,7 +71,7 @@ struct Agent {
     std::filesystem::path file; // of the MCP servers
     std::string key;            // of the object of the servers
     xsynapse::setup::Shape shape = xsynapse::setup::Shape::Standard;
-    std::filesystem::path rule; // instructions read by the agent, empty: none
+    std::filesystem::path rule = {}; // instructions read by the agent, empty: none
     bool present = false;       // found on this computer
 };
 

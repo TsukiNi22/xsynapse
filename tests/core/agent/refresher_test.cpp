@@ -22,7 +22,11 @@ File Description:
 #include "xsynapse/core/agent/Service.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <filesystem>
+#include <cstdint>
 #include <atomic>
+#include <string>
+#include <vector>
 
 TEST(Refresher, IndexesForAServiceThatDoesNotScan)
 {

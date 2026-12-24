@@ -18,6 +18,7 @@ File Description:
 \**************************************************************/
 
 #include "xsynapse/core/sync/secrets.hpp"
+#include <algorithm>
 #include <regex>
 
 static constexpr std::size_t LONGEST_LINE = 2000; // bytes searched: the regex of the library recurses

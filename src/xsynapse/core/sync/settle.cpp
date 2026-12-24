@@ -25,6 +25,7 @@ File Description:
 #include "xsynapse/core/sync/merge.hpp"
 #include <x/app/paths/files.hpp>
 #include <algorithm>
+#include <optional>
 #include <map>
 
 static bool is_note(const xsynapse::sync::Merging& merging, const std::string& file)

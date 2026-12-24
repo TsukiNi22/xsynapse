@@ -21,6 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsynapse/ui/web/Searches.hpp"
 #include <gtest/gtest.h>
+#include <cstdint>
 
 TEST(Searches, ANewerOneOfTheSamePageReplacesTheOlder)
 {

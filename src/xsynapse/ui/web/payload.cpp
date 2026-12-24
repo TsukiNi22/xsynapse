@@ -25,6 +25,7 @@ File Description:
 #include "xsynapse/core/graph/Layout.hpp"
 #include "xsynapse/ui/web/payload.hpp"
 #include <functional>
+#include <optional>
 #include <vector>
 #include <map>
 

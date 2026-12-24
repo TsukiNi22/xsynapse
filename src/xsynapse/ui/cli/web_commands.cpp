@@ -41,24 +41,14 @@ static void require_owner(const xsynapse::cli::Context& context)
     xsynapse::cli::require(xsynapse::cli::actor_of(context), xsynapse::access::Level::Admin);
 }
 
-static xsynapse::access::Level level_of(const std::string& name)
-{
-    const std::optional<xsynapse::access::Level> level = xsynapse::access::level_from(name);
-
-    if (!level) refuse("unknown level: " + name + " (none, read, add, edit, admin)");
-    return *level;
-}
-
 // --in "vault" or "vault/folder"
 static xsynapse::access::Grant grant_of(const xsynapse::cli::Context& context, const std::string& level)
 {
-    xsynapse::access::Grant grant = {level_of(level), {}, {}};
-    const std::string& in = context.arguments.in;
-    const std::size_t slash = in.find('/');
+    xsynapse::access::Grant grant = {xsynapse::cli::level_named(level), {}, {}};
+    const auto [vault, folder] = xsynapse::cli::vault_folder(context.arguments.in);
 
-    if (in.empty()) return grant;
-    grant.vaults.push_back(in.substr(0, slash));
-    if (slash != std::string::npos) grant.folders.push_back(in.substr(slash + 1));
+    if (!vault.empty()) grant.vaults.push_back(vault);
+    if (!folder.empty()) grant.folders.push_back(folder);
     return grant;
 }
 
@@ -169,7 +159,7 @@ int xsynapse::cli::device_command(xsynapse::cli::Context& context)
     if (action == "ceiling") {
         const std::optional<xsynapse::access::Way> way = xsynapse::access::way_from(name);
         if (!way) refuse("unknown way: " + name);
-        const xsynapse::access::Level level = level_of(xsynapse::cli::target(context, 2, "level"));
+        const xsynapse::access::Level level = xsynapse::cli::level_named(xsynapse::cli::target(context, 2, "level"));
         rights.setCeiling(*way, level);
         rights.save();
         context.output << name << ": at most " << xsynapse::access::level_name(level) << '\n';

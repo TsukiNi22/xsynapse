@@ -23,6 +23,9 @@ File Description:
 #include "copies.hpp"
 #include <x/app/paths/files.hpp>
 #include <gtest/gtest.h>
+#include <filesystem>
+#include <string>
+#include <vector>
 
 static bool holds(const std::string& texts, const std::string& part)
 {
