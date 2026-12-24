@@ -79,7 +79,8 @@ static Json entry_of(const xsynapse::setup::Agent& agent, const std::string& pro
 
     if (agent.shape == xsynapse::setup::Shape::OpenCode)
         return {{"type", "local"}, {"command", {program, args[0], args[1], args[2]}}, {"enabled", true}};
-    if (agent.shape == xsynapse::setup::Shape::Typed) return {{"type", "stdio"}, {"command", program}, {"args", args}};
+    if (agent.shape == xsynapse::setup::Shape::Copilot)
+        return {{"type", "stdio"}, {"command", program}, {"args", args}, {"tools", {"*"}}};
     return {{"command", program}, {"args", args}};
 }
 
@@ -94,6 +95,16 @@ static std::string dumped(const Json& document, const std::string& before)
     return document.dump(static_cast<int>(end - line - 1)) + "\n";
 }
 
+// The object of the servers. opencode 2 groups them in "mcp.servers", and still reads them in "mcp"
+static Json& servers_of(Json& document, const xsynapse::setup::Agent& agent)
+{
+    Json& servers = document[agent.key];
+    const bool grouped = agent.shape == xsynapse::setup::Shape::OpenCode && servers.is_object() && servers.contains("servers")
+        && servers.at("servers").is_object() && !servers.at("servers").contains("type");
+
+    return grouped ? servers.at("servers") : servers;
+}
+
 // A null `entry` removes the server
 static void plan_json(xsynapse::setup::Plan& plan, const xsynapse::setup::Agent& agent, const Json& entry)
 {
@@ -106,12 +117,17 @@ static void plan_json(xsynapse::setup::Plan& plan, const xsynapse::setup::Agent&
             + (entry.is_null() ? std::string() : " under \"" + agent.key + "\":\n\"xsynapse\": " + entry.dump(2));
         return;
     }
+    if (entry.is_null() && !document.contains(agent.key)) return;
+    Json& servers = servers_of(document, agent);
     if (entry.is_null()) {
-        if (!document.contains(agent.key) || !document.at(agent.key).contains("xsynapse")) return;
-        document[agent.key].erase("xsynapse");
+        if (!servers.contains("xsynapse")) return;
+        servers.erase("xsynapse");
     } else {
-        if (document.contains(agent.key) && document.at(agent.key).contains("xsynapse") && document.at(agent.key).at("xsynapse") == entry) return;
-        document[agent.key]["xsynapse"] = entry;
+        Json wanted = entry;
+        // In the grouped form a server is on unless "disabled"
+        if (&servers != &document[agent.key]) wanted.erase("enabled");
+        if (servers.contains("xsynapse") && servers.at("xsynapse") == wanted) return;
+        servers["xsynapse"] = wanted;
     }
     add_change(plan, agent.file, dumped(document, before));
 }
@@ -134,6 +150,17 @@ static std::string quoted(const std::string& text)
     return Json(text).dump();
 }
 
+static std::string text_to_paste(const xsynapse::setup::Agent& agent, const std::string& program)
+{
+    const std::string intro = "add to " + agent.file.string() + ":\n";
+    const std::string args = "args: [\"mcp\", \"--as\", \"" + agent.id + "\"]";
+
+    if (agent.shape == xsynapse::setup::Shape::Continue)
+        return intro + "mcpServers:\n  - name: xsynapse\n    command: " + quoted(program) + "\n    " + args;
+    return intro + "extensions:\n  xsynapse:\n    type: stdio\n    name: xsynapse\n    enabled: true\n    cmd: "
+        + quoted(program) + "\n    " + args;
+}
+
 xsynapse::setup::Plan xsynapse::setup::plan_install(const xsynapse::setup::Agent& agent, const std::string& program)
 {
     xsynapse::setup::Plan plan;
@@ -144,10 +171,6 @@ xsynapse::setup::Plan xsynapse::setup::plan_install(const xsynapse::setup::Agent
             plan_toml(plan, agent, TOML_BEGIN + "\n[mcp_servers.xsynapse]\ncommand = " + quoted(program)
                 + "\nargs = [\"mcp\", \"--as\", \"" + agent.id + "\"]\n" + TOML_END + "\n");
             break;
-        case xsynapse::setup::Method::File:
-            add_change(plan, agent.file, "name: xsynapse\nversion: 1.0.0\nschema: v1\nmcpServers:\n  - name: xsynapse\n    command: "
-                + quoted(program) + "\n    args: [\"mcp\", \"--as\", \"" + agent.id + "\"]\n");
-            break;
         case xsynapse::setup::Method::Command: {
             // Read only: the file belongs to the program of the agent
             const Json document = Json::parse(content_of(agent.file), nullptr, false);
@@ -155,10 +178,7 @@ xsynapse::setup::Plan xsynapse::setup::plan_install(const xsynapse::setup::Agent
             plan.command = {"claude", "mcp", "add", "--scope", "user", "xsynapse", "--", program, "mcp", "--as", agent.id};
             break;
         }
-        case xsynapse::setup::Method::Manual:
-            plan.manual = "add to " + agent.file.string() + ":\nextensions:\n  xsynapse:\n    type: stdio\n    enabled: true\n    cmd: "
-                + quoted(program) + "\n    args: [\"mcp\", \"--as\", \"" + agent.id + "\"]";
-            break;
+        case xsynapse::setup::Method::Manual: plan.manual = text_to_paste(agent, program); break;
     }
     if (!agent.rule.empty())
         add_change(plan, agent.rule, with_block(content_of(agent.rule), RULE_BEGIN, RULE_END, xsynapse::setup::rule_text()));
@@ -172,14 +192,13 @@ xsynapse::setup::Plan xsynapse::setup::plan_remove(const xsynapse::setup::Agent&
     switch (agent.method) {
         case xsynapse::setup::Method::Json: plan_json(plan, agent, Json()); break;
         case xsynapse::setup::Method::Toml: plan_toml(plan, agent, ""); break;
-        case xsynapse::setup::Method::File: add_change(plan, agent.file, ""); break;
         case xsynapse::setup::Method::Command: {
             const Json document = Json::parse(content_of(agent.file), nullptr, false);
             if (document.is_object() && document.contains(agent.key) && document.at(agent.key).contains("xsynapse"))
                 plan.command = {"claude", "mcp", "remove", "--scope", "user", "xsynapse"};
             break;
         }
-        case xsynapse::setup::Method::Manual: plan.manual = "remove the extension xsynapse of " + agent.file.string(); break;
+        case xsynapse::setup::Method::Manual: plan.manual = "remove the entry xsynapse of " + agent.file.string(); break;
     }
     if (!agent.rule.empty()) add_change(plan, agent.rule, with_block(content_of(agent.rule), RULE_BEGIN, RULE_END, ""));
     return plan;

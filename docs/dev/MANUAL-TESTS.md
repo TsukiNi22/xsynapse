@@ -2,7 +2,8 @@
 
 What the unit tests cannot cover. Use a throwaway vault.
 
-1. `setup agents`: each agent found shows its change, then lists the five tools; `setup remove` restores its file.
+1. `setup agents`: each agent found shows its change, then lists the five tools; `setup remove` restores its file. Goose and Continue: the
+   text shown is pasted by hand. VS Code, opencode (both versions) and LM Studio list the server.
 2. In an agent: `write` a note, `find` it, `read` it twice (the second answer names it without sending it again).
 3. `setup vectors` with a model server: the model is named with its size before any download; a sentence finds a
    note that shares no word with it.

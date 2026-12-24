@@ -40,16 +40,17 @@ namespace xsynapse::setup { // namespace start
 enum class Method {
     Json,    // an object in a JSON file
     Toml,    // a block between marks in a TOML file
-    File,    // a file of its own
     Command, // by the program of the agent
     Manual,  // the text to paste is shown
 };
 
-// Shape of the entry of a JSON file
+// Shape of the entry, in a JSON file or in the text to paste
 enum class Shape {
     Standard, // {"command", "args"}
-    Typed,    // {"type": "stdio", "command", "args"}
+    Copilot,  // {"type": "stdio", "command", "args", "tools"}
     OpenCode, // {"type": "local", "command": [...], "enabled"}
+    Goose,    // YAML of its extensions
+    Continue, // YAML of its servers
 };
 
     //----------------------------------------------------------------//
@@ -60,6 +61,7 @@ struct Home {
     std::filesystem::path home;
     std::filesystem::path config; // ~/.config, or %APPDATA%
     std::filesystem::path codex{}; // "": home/.codex
+    std::filesystem::path copilot{}; // "": home/.copilot
 };
 
 struct Agent {

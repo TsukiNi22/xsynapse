@@ -30,7 +30,7 @@ File Description:
 const std::vector<xsynapse::meaning::Profile>& xsynapse::meaning::profiles(void)
 {
     static const std::vector<xsynapse::meaning::Profile> PROFILES = {
-        {.name = "small", .model = "hf.co/mykor/granite-embedding-97m-multilingual-r2-GGUF:Q8_0", .size = "about 100 MB",
+        {.name = "small", .model = "hf.co/mykor/granite-embedding-97m-multilingual-r2-GGUF:Q8_0", .size = "about 115 MB",
             .licence = "Apache 2.0", .source = "huggingface.co, community build of ibm-granite/granite-embedding-97m-multilingual-r2"},
         {.name = "gpu", .model = "qwen3-embedding:0.6b", .size = "about 640 MB", .licence = "Apache 2.0",
             .source = "ollama.com/library/qwen3-embedding", .dimensions = 256},

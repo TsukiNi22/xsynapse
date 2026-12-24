@@ -62,7 +62,7 @@
 - MCP server on stdio with five tools: `find`, `read`, `write`, `links`, `list`.
 - A text already given in a session is not sent again, unless asked.
 - Rights per level (read, add, edit, admin) and per vault and folder; a ceiling per way.
-- `setup agents`: declares xsynapse in the AI agents of the computer, shows the change first, keeps a backup; `setup remove` undoes it.
+- `setup agents`: declares xsynapse in the AI agents of the computer, shows the change first, keeps a backup; `setup remove` undoes it. Goose and Continue: the text to paste is shown.
 
 ## [0.1.0]
 

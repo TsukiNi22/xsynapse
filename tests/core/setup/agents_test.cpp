@@ -104,6 +104,50 @@ TEST(Agents, AsksClaudeCodeToAddItself)
     EXPECT_EQ(plan.changes.size(), 1u);
 }
 
+TEST(Agents, DeclaresInTheFileOfCopilotForVsCode)
+{
+    xsynapse::test::World world;
+    const xsynapse::setup::Agent code = agent_of(world, "vscode");
+
+    EXPECT_EQ(code.file, world.path("home/.copilot") / "mcp-config.json");
+    xsynapse::setup::apply(xsynapse::setup::plan_install(code, "/opt/xsynapse"));
+    EXPECT_NE(content(code.file).find("\"mcpServers\""), std::string::npos);
+    EXPECT_NE(content(code.file).find("\"stdio\""), std::string::npos);
+    EXPECT_NE(content(code.file).find("\"tools\""), std::string::npos);
+}
+
+TEST(Agents, FollowsTheFormOfTheOpencodeFile)
+{
+    xsynapse::test::World world;
+    const xsynapse::setup::Agent opencode = agent_of(world, "opencode");
+
+    // A new file takes the first form, read by both versions
+    xsynapse::setup::apply(xsynapse::setup::plan_install(opencode, "/opt/xsynapse"));
+    EXPECT_EQ(content(opencode.file).find("\"servers\""), std::string::npos);
+    EXPECT_NE(content(opencode.file).find("\"enabled\""), std::string::npos);
+
+    x::app::write_file(opencode.file, "{\"mcp\": {\"servers\": {\"other\": {\"type\": \"local\"}}}}\n");
+    xsynapse::setup::apply(xsynapse::setup::plan_install(opencode, "/opt/xsynapse"));
+    EXPECT_EQ(content(opencode.file).find("\"enabled\""), std::string::npos);
+    // The rule file is there already: nothing left to change
+    EXPECT_TRUE(xsynapse::setup::plan_install(opencode, "/opt/xsynapse").changes.empty());
+
+    xsynapse::setup::apply(xsynapse::setup::plan_remove(opencode));
+    EXPECT_EQ(content(opencode.file).find("/opt/xsynapse"), std::string::npos);
+    EXPECT_NE(content(opencode.file).find("\"other\""), std::string::npos);
+}
+
+TEST(Agents, ShowsTheTextToPasteInYamlSettings)
+{
+    xsynapse::test::World world;
+
+    for (const char* id: {"goose", "continue"}) {
+        const xsynapse::setup::Plan plan = xsynapse::setup::plan_install(agent_of(world, id), "/opt/xsynapse");
+        EXPECT_TRUE(plan.changes.empty()) << id;
+        EXPECT_NE(plan.manual.find("/opt/xsynapse"), std::string::npos) << id;
+    }
+}
+
 TEST(Agents, TheRuleIsShort)
 {
     EXPECT_LE(std::ranges::count(xsynapse::setup::rule_text(), '\n'), 5);
