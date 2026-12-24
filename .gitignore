@@ -1,0 +1,24 @@
+# Build outputs
+*.o
+*.a
+/build
+/build-*
+/xsynapse
+/unit_tests
+compile_commands.json
+/.cache
+
+# Editors and tools
+*~
+*.swp
+__pycache__
+
+# Packages
+*.rpm
+*.deb
+_CPack_Packages/
+/dist/
+
+# Android
+/android/build/
+/android/release.jks
