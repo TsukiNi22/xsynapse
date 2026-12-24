@@ -20,6 +20,8 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
+#include "xsynapse/core/meaning/profiles.hpp"
+#include "xsynapse/core/meaning/meaning.hpp"
 #include "xsynapse/core/access/rights.hpp"
 #include "xsynapse/ui/cli/commands.hpp"
 #include "xsynapse/core/mcp/tools.hpp"
@@ -27,6 +29,7 @@ File Description:
 #include <x/app/doctor/Doctor.hpp>
 #include <x/mcp/Server.hpp>
 #include <algorithm>
+#include <iostream>
 #include <sstream>
 
 static std::vector<std::string> lines_of(const std::string& text)
@@ -95,6 +98,50 @@ static std::string_view state_of(const xsynapse::setup::Agent& agent, const std:
     return plan.changes.empty() && plan.command.empty() && plan.manual.empty() ? "configured" : "available";
 }
 
+// Downloads the model when it is missing and agreed
+static bool pull_model(xsynapse::cli::Context& context, const xsynapse::meaning::Profile& profile)
+{
+    if (!x::app::find_program("ollama")) {
+        context.output << "ollama not found: install it, then `ollama pull " << profile.model << "` and run this again\n";
+        return false;
+    }
+    const x::app::CommandResult listed = x::app::run_command("ollama", {"list"});
+    if (listed.code == 0 && listed.output.find(profile.model) != std::string::npos) return true;
+    if (!xsynapse::cli::confirm(context, "Download " + profile.model + " (" + profile.size + ")?")) return false;
+    const x::app::CommandResult pulled = x::app::run_command("ollama", {"pull", profile.model}, {.timeout = std::chrono::minutes(30)});
+    if (pulled.code != 0)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "ollama pull failed: " + pulled.output);
+    return true;
+}
+
+static int setup_vectors(xsynapse::cli::Context& context)
+{
+    xsynapse::settings::Settings settings = xsynapse::settings::load_settings(context.places.config);
+    const std::string wanted = context.arguments.targets.size() > 1 ? context.arguments.targets[1] : "";
+
+    if (wanted == "off") {
+        settings.vectors.enabled = false;
+        xsynapse::settings::save_settings(context.places.config, settings);
+        context.output << "search by meaning off\n";
+        return OK;
+    }
+    const xsynapse::meaning::Profile& profile = wanted.empty()
+        ? xsynapse::meaning::recommended(xsynapse::meaning::free_video_memory()) : xsynapse::meaning::profile_named(wanted);
+    context.output << "profile: " << profile.name << "\nmodel: " << profile.model << "\nsize: " << profile.size
+        << "\nlicence: " << profile.licence << "\nsource: " << profile.source << "\nserver: " << settings.vectors.url << '\n';
+    if (settings.vectors.api == "ollama") {
+        if (!pull_model(context, profile)) return 1;
+    } else {
+        context.output << "your server has to serve this model\n";
+    }
+    settings.vectors.enabled = true;
+    settings.vectors.model = profile.model;
+    settings.vectors.dimensions = profile.dimensions;
+    xsynapse::settings::save_settings(context.places.config, settings);
+    context.output << "search by meaning on: `xsynapse index` makes the vectors\n";
+    return OK;
+}
+
 int xsynapse::cli::setup_command(xsynapse::cli::Context& context)
 {
     const std::vector<std::string>& targets = context.arguments.targets;
@@ -103,6 +150,7 @@ int xsynapse::cli::setup_command(xsynapse::cli::Context& context)
     bool done = true;
 
     xsynapse::cli::require(xsynapse::cli::actor_of(context), xsynapse::access::Level::Admin);
+    if (action == "vectors") return setup_vectors(context);
     if (action == "list") {
         for (const xsynapse::setup::Agent& agent: agents)
             context.output << agent.id << "  " << agent.label << "  " << state_of(agent, context.program) << '\n';
@@ -110,7 +158,7 @@ int xsynapse::cli::setup_command(xsynapse::cli::Context& context)
         return OK;
     }
     if (action != "agents" && action != "remove")
-        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "setup: list, agents or remove");
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "setup: list, agents, remove or vectors");
 
     for (std::size_t i = 1; i < targets.size(); ++i)
         if (std::ranges::none_of(agents, [&](const xsynapse::setup::Agent& agent) {return agent.id == targets[i];}))
@@ -164,6 +212,21 @@ static x::app::CheckResult check_vaults(const xsynapse::vault::Places& places)
     return {x::app::Health::Ok, std::to_string(listed) + " opened", ""};
 }
 
+static x::app::CheckResult check_vectors(const xsynapse::vault::Places& places)
+{
+    const xsynapse::settings::Vectors settings = xsynapse::settings::load_settings(places.config).vectors;
+
+    if (!settings.enabled) return {x::app::Health::Ok, "off", ""};
+    try {
+        const std::shared_ptr<xsynapse::meaning::IEmbedder> embedder = xsynapse::meaning::embedder_of(settings, places.cache);
+        if (!embedder) return {x::app::Health::Warning, "no model", "xsynapse setup vectors"};
+        (void)embedder->embed({"ping"});
+    } catch (const utils::exception::IException& error) {
+        return {x::app::Health::Warning, error.info(), "xsynapse setup vectors"};
+    }
+    return {x::app::Health::Ok, settings.model, ""};
+}
+
 static x::app::CheckResult check_program(const char* name, const char* use)
 {
     const std::optional<std::filesystem::path> found = x::app::find_program(name);
@@ -177,6 +240,7 @@ int xsynapse::cli::doctor_command(xsynapse::cli::Context& context)
     x::app::Doctor doctor;
 
     doctor.add("vaults", [&] {return check_vaults(context.places);})
+        .add("vectors", [&] {return check_vectors(context.places);})
         .add("git", [] {return check_program("git", "sync with a repository");})
         .add("curl", [] {return check_program("curl", "search by meaning");});
     const std::vector<x::app::Finding> findings = doctor.run();
@@ -193,10 +257,11 @@ int xsynapse::cli::mcp_command(xsynapse::cli::Context& context)
     rights.load();
     const xsynapse::access::Grant grant = xsynapse::access::lower(rights.agent(), rights.ceiling(xsynapse::access::Way::Local));
     const std::string name = context.arguments.actor.empty() ? "agent" : context.arguments.actor;
+    // Nothing but the protocol goes to the output
+    xsynapse::cli::use_vectors(context, service, std::cerr);
     xsynapse::mcp::Client client{.service = service, .actor = {name, grant}};
     x::mcp::Registry registry;
     xsynapse::mcp::add_tools(registry, client);
-    // Nothing but the protocol goes to the output
     x::mcp::Server server(xsynapse::mcp::server_info(), registry, xsynapse::mcp::policy_of(grant));
     return server.serve(context.input, context.output);
 }

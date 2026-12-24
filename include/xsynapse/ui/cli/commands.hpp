@@ -70,6 +70,9 @@ _nodiscard bool confirm(xsynapse::cli::Context& context, std::string_view questi
 _nodiscard const std::string& target(const xsynapse::cli::Context& context, const std::size_t index, std::string_view what);
 _nodiscard std::string joined(const std::vector<std::string>& words, const std::size_t from, const char between);
 
+// The model server of the settings given to the service, why not told in the output
+void use_vectors(xsynapse::cli::Context& context, xsynapse::agent::Service& service, std::ostream& warnings);
+
 /* notes */
 int find_command(xsynapse::cli::Context& context);
 int read_command(xsynapse::cli::Context& context);

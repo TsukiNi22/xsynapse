@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0]
+
+### Added
+
+- Search by meaning with a local model server (Ollama or OpenAI compatible), optional.
+- `setup vectors`: a model chosen from the video memory, nothing downloaded without agreement.
+- Vectors in one byte by value, made for new and changed sections only.
+- A server that is another computer needs `vectors.remote true`.
+
 ## [0.2.0]
 
 ### Added

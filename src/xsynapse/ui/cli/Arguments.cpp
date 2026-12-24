@@ -49,6 +49,7 @@ static const char* const DESCRIPTION =
     "  xsynapse index [rebuild]\n"
     "  xsynapse settings [key [value]]\n"
     "  xsynapse setup [agents|remove] [agent...]  declare xsynapse in the AI agents of this computer\n"
+    "  xsynapse setup vectors [small|gpu|off]    search by meaning with a local model\n"
     "  xsynapse mcp [--as <name>]        MCP server on stdio\n"
     "  xsynapse doctor                   what is there and what is missing\n"
     "  xsynapse completion <bash|zsh|fish>";

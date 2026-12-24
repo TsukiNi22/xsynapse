@@ -24,18 +24,19 @@ File Description:
     /* INCLUDE */
 
     #define _Attribute
-    #include <utils/utils.hpp>         // _nodiscard
-    #include "../access/rights.hpp"    // xsynapse::access::Grant, Level
-    #include "../vault/Library.hpp"    // xsynapse::vault::Library
-    #include "../search/search.hpp"    // xsynapse::search::Ranker
-    #include "../index/Index.hpp"      // xsynapse::index::Index
-    #include "Session.hpp"             // xsynapse::agent::Session
-    #include "render.hpp"              // xsynapse::agent::render_hits
-    #include "draft.hpp"               // xsynapse::agent::Draft
-    #include <string_view>             // std::string_view
-    #include <string>                  // std::string
-    #include <memory>                  // std::unique_ptr
-    #include <vector>                  // std::vector
+    #include <utils/utils.hpp>          // _nodiscard
+    #include "../meaning/IEmbedder.hpp" // xsynapse::meaning::IEmbedder
+    #include "../access/rights.hpp"     // xsynapse::access::Grant, Level
+    #include "../vault/Library.hpp"     // xsynapse::vault::Library
+    #include "../search/search.hpp"     // xsynapse::search::Ranker
+    #include "../index/Index.hpp"       // xsynapse::index::Index
+    #include "Session.hpp"              // xsynapse::agent::Session
+    #include "render.hpp"               // xsynapse::agent::render_hits
+    #include "draft.hpp"                // xsynapse::agent::Draft
+    #include <string_view>              // std::string_view
+    #include <string>                   // std::string
+    #include <memory>                   // std::unique_ptr
+    #include <vector>                   // std::vector
 
     //----------------------------------------------------------------//
     /* STRUCT */
@@ -82,6 +83,7 @@ class Service {
         xsynapse::vault::Library _library;
         xsynapse::index::Indexes _indexes; // the default vault first
         xsynapse::search::Ranker _meaning;
+        std::shared_ptr<xsynapse::meaning::IEmbedder> _embedder; // none: words only
 
         // ---------- Pre-Function -------- //
 
@@ -107,6 +109,8 @@ class Service {
             const xsynapse::agent::WriteRequest& request);
         _nodiscard std::string links(const xsynapse::agent::Actor& actor, std::string_view ref, const unsigned depth = 1);
         _nodiscard std::string list(const xsynapse::agent::Actor& actor, std::string_view in = "");
+        // Search by meaning with this model, nullptr: without
+        void setEmbedder(std::shared_ptr<xsynapse::meaning::IEmbedder> embedder);
 
         // The hits as data, for the interfaces of people
         _nodiscard xsynapse::search::Results search(const xsynapse::agent::Actor& actor, const xsynapse::agent::FindRequest& request);
@@ -116,7 +120,6 @@ class Service {
         _nodiscard inline const xsynapse::index::Indexes& indexes(void) const                                                {return this->_indexes;};
         _nodiscard inline const xsynapse::vault::Library& library(void) const                                                {return this->_library;};
         _nodiscard inline std::string find(const xsynapse::agent::Actor& actor, const xsynapse::agent::FindRequest& request) {return xsynapse::agent::render_hits(this->search(actor, request));};
-        inline void setMeaning(xsynapse::search::Ranker meaning)                                                             {this->_meaning = std::move(meaning);};
 
         // ---------- Constructor --------- //
 

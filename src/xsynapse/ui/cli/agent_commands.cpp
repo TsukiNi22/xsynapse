@@ -20,13 +20,23 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
+#include "xsynapse/core/meaning/meaning.hpp"
 #include "xsynapse/ui/cli/commands.hpp"
 #include <nlohmann/json.hpp>
+#include <iostream>
 #include <iterator>
 
 static xsynapse::agent::Service service_of(const xsynapse::cli::Context& context)
 {
     return xsynapse::agent::Service(xsynapse::vault::Library(context.places));
+}
+
+void xsynapse::cli::use_vectors(xsynapse::cli::Context& context, xsynapse::agent::Service& service, std::ostream& warnings)
+{
+    const xsynapse::settings::Settings settings = xsynapse::settings::load_settings(context.places.config);
+
+    try {service.setEmbedder(xsynapse::meaning::embedder_of(settings.vectors, context.places.cache));}
+    catch (const utils::exception::IException& error) {warnings << "! " << error.info() << '\n';}
 }
 
 static std::string hits_json(const xsynapse::search::Results& results)
@@ -65,6 +75,7 @@ int xsynapse::cli::find_command(xsynapse::cli::Context& context)
     request.in = arguments.in.empty() ? arguments.vault : arguments.in;
     request.most = arguments.most == 0 ? settings.hits : arguments.most;
     if (request.query.empty()) (void)xsynapse::cli::target(context, 0, "words");
+    xsynapse::cli::use_vectors(context, service, std::cerr); // the output may be JSON
 
     const xsynapse::search::Results results = service.search(xsynapse::cli::actor_of(context), request);
     if (arguments.common.json) context.output << hits_json(results);

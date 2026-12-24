@@ -21,9 +21,11 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsynapse/core/edit/operations.hpp"
+#include "xsynapse/core/meaning/meaning.hpp"
 #include "xsynapse/core/note/dates.hpp"
 #include "xsynapse/ui/cli/commands.hpp"
 #include <algorithm>
+#include <limits>
 
 static void invalid(const std::string& reason)
 {
@@ -225,6 +227,8 @@ int xsynapse::cli::index_command(xsynapse::cli::Context& context)
 
     if (!rebuild && !context.arguments.targets.empty()) invalid("index, or index rebuild");
     xsynapse::cli::require(xsynapse::cli::actor_of(context), xsynapse::access::Level::Admin);
+    const std::shared_ptr<xsynapse::meaning::IEmbedder> embedder = xsynapse::meaning::embedder_of(
+        xsynapse::settings::load_settings(context.places.config).vectors, context.places.cache);
     for (const xsynapse::vault::Vault& vault: library.openAll()) {
         if (!context.arguments.vault.empty() && vault.name() != context.arguments.vault) continue;
         xsynapse::index::Index index(vault);
@@ -232,6 +236,7 @@ int xsynapse::cli::index_command(xsynapse::cli::Context& context)
         context.output << vault.name() << ": " << done.changed << " read, " << done.removed << " removed\n";
         for (const xsynapse::index::Broken& broken: done.broken)
             context.output << "  unreadable " << broken.path << ": " << broken.error << '\n';
+        if (embedder) context.output << "  vectors made: " << xsynapse::meaning::fill(index, *embedder, std::numeric_limits<std::size_t>::max()) << '\n';
     }
     return OK;
 }

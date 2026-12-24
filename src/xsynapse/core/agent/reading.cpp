@@ -20,6 +20,7 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsynapse/core/note/references.hpp"
+#include "xsynapse/core/meaning/meaning.hpp"
 #include "xsynapse/core/agent/Service.hpp"
 #include "xsynapse/core/agent/render.hpp"
 #include "xsynapse/core/note/Note.hpp"
@@ -46,6 +47,27 @@ static bool in_scopes(const std::vector<xsynapse::agent::Scope>& scopes, std::st
     });
 }
 
+// Sections given their vector before a search, the rest by `xsynapse index`
+static constexpr std::size_t FILL_PER_SEARCH = 64;
+
+void xsynapse::agent::Service::setEmbedder(std::shared_ptr<xsynapse::meaning::IEmbedder> embedder)
+{
+    this->_embedder = std::move(embedder);
+    this->_meaning = this->_embedder ? xsynapse::meaning::ranker(this->_embedder) : xsynapse::search::Ranker();
+}
+
+static std::string fill_vectors(const xsynapse::index::Indexes& indexes, xsynapse::meaning::IEmbedder& embedder)
+{
+    try {
+        for (const std::unique_ptr<xsynapse::index::Index>& index: indexes)
+            (void)xsynapse::meaning::fill(*index, embedder, FILL_PER_SEARCH);
+    } catch (const utils::exception::IException& error) {
+        // The words still answer without the model server
+        return std::string("no search by meaning: ") + error.info();
+    }
+    return "";
+}
+
 xsynapse::search::Results xsynapse::agent::Service::search(const xsynapse::agent::Actor& actor, const xsynapse::agent::FindRequest& request)
 {
     const std::optional<xsynapse::search::Mode> mode = xsynapse::search::mode_from(request.mode.empty() ? "auto" : request.mode);
@@ -65,6 +87,10 @@ xsynapse::search::Results xsynapse::agent::Service::search(const xsynapse::agent
         if (asked && xsynapse::access::covers_vault(actor.grant, name)) indexes.push_back(index.get());
     }
 
+    const bool meant = *mode == xsynapse::search::Mode::Auto || *mode == xsynapse::search::Mode::Meaning
+        || *mode == xsynapse::search::Mode::All;
+    const std::string failed = this->_embedder && meant ? fill_vectors(this->_indexes, *this->_embedder) : "";
+
     // One folder scope limits the candidates, anything else is sorted out after
     const bool sifted = scopes.size() > 1 || !actor.grant.folders.empty();
     options.mode = *mode;
@@ -72,6 +98,7 @@ xsynapse::search::Results xsynapse::agent::Service::search(const xsynapse::agent
     if (!sifted && scopes.size() == 1 && !scopes.front().folder.empty()) options.folders = {scopes.front().folder};
     xsynapse::search::Results results = xsynapse::search::search(indexes, request.query, options, this->_meaning);
 
+    if (!failed.empty() && results.warnings.empty()) results.warnings.push_back(failed);
     std::erase_if(results.hits, [&](const xsynapse::search::Hit& hit) {
         const std::string folder = xsynapse::agent::folder_of(hit.path);
         return !in_scopes(scopes, hit.vault, folder)
