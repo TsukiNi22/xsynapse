@@ -27,9 +27,9 @@ File Description:
 #include <algorithm>
 #include <charconv>
 #include <cstdint>
+#include <format>
 #include <chrono>
 #include <cctype>
-#include <ctime>
 
 static constexpr std::string_view ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"; // 31 characters, no i l o 0 1
 
@@ -76,19 +76,11 @@ std::string xsynapse::note::new_id(const std::size_t length)
     return id;
 }
 
+// In UTC, to the minute
+// xstyle: ignore-next CPP-SINGLE-STATEMENT (the header keeps <format> and <chrono> out)
 std::string xsynapse::note::now_stamp(void)
 {
-    const std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-    std::tm parts = {};
-    char text[32] = {};
-
-    #ifdef _WIN32
-        (void)gmtime_s(&parts, &now);
-    #else
-        (void)gmtime_r(&now, &parts);
-    #endif
-    (void)std::strftime(text, sizeof(text), "%Y-%m-%dT%H:%MZ", &parts);
-    return text;
+    return std::format("{:%Y-%m-%dT%H:%MZ}", std::chrono::floor<std::chrono::minutes>(std::chrono::system_clock::now()));
 }
 
 static std::size_t index_of(const xsynapse::note::Note& note, std::string_view key)
