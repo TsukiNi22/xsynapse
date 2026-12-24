@@ -1,0 +1,6 @@
+[xsynapse]
+name=xsynapse repository
+baseurl=https://tsukini22.github.io/xsynapse/fedora/$releasever/$basearch
+enabled=1
+gpgcheck=1
+gpgkey=https://tsukini22.github.io/xsynapse/RPM-GPG-KEY-tsukini
