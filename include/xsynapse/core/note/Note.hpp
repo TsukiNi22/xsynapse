@@ -73,6 +73,7 @@ struct Note {
 
 // A device of Windows (con, nul, com1..., whatever the extension): never the name of a file, a vault goes from one system to another
 _nodiscard bool device_name(std::string_view name);
+_nodiscard bool has_name(std::string_view text); // false: slug() has only its default to give
 _nodiscard std::string slug(std::string_view text); // lower case, spaces and punctuation as one '-', never a device name
 _nodiscard std::string new_id(const std::size_t length = 4); // random, [a-z0-9] without look alikes
 _nodiscard std::string now_stamp(void); // UTC, to the minute

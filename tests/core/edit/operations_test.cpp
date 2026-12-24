@@ -44,6 +44,7 @@ TEST(Operations, CreatesAndLocates)
     EXPECT_EQ(path, "tools/build-rules.syn");
     EXPECT_EQ(xsynapse::edit::locate(indexes, "Build rules").path, path);
     EXPECT_THROW((void)xsynapse::edit::locate(indexes, "absent"), utils::exception::IException);
+    EXPECT_THROW((void)xsynapse::edit::create_note(indexes, *indexes.front(), " ?! ", "", "me"), utils::exception::IException);
 }
 
 TEST(Operations, RefusesToSaveOverANewerText)

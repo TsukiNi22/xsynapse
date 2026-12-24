@@ -43,6 +43,20 @@ bool xsynapse::note::device_name(std::string_view name)
     return stem.size() == 4 && (stem.starts_with("com") || stem.starts_with("lpt")) && stem.back() >= '1' && stem.back() <= '9';
 }
 
+// What a slug keeps: ASCII letters and digits, '_' and the other UTF-8 bytes
+static bool is_kept(const char c)
+{
+    const unsigned char byte = static_cast<unsigned char>(c);
+
+    return byte >= 0x80 || std::isalnum(byte) || c == '_';
+}
+
+// xstyle: ignore-next CPP-SINGLE-STATEMENT (needs the helper of this file)
+bool xsynapse::note::has_name(std::string_view text)
+{
+    return std::ranges::any_of(text, is_kept);
+}
+
 std::string xsynapse::note::slug(std::string_view text)
 {
     std::string result;
@@ -51,8 +65,7 @@ std::string xsynapse::note::slug(std::string_view text)
     // ASCII letters are lowered, other UTF-8 bytes are kept: a name in any language stays readable
     for (const char c: text) {
         const unsigned char byte = static_cast<unsigned char>(c);
-        const bool kept = byte >= 0x80 || std::isalnum(byte) || c == '_';
-        if (!kept) {
+        if (!is_kept(c)) {
             gap = !result.empty();
             continue;
         }

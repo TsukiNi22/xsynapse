@@ -54,7 +54,7 @@ static void stamp(xsynapse::note::Note& note, std::string_view author)
 
 xsynapse::edit::Found xsynapse::edit::locate(const xsynapse::index::Indexes& indexes, std::string_view note, std::string_view vault)
 {
-    const std::string wanted = xsynapse::note::slug(vault);
+    const std::string wanted = vault.empty() ? std::string() : xsynapse::note::slug(vault); // "": every vault
 
     for (const std::unique_ptr<xsynapse::index::Index>& index: indexes) {
         if (!wanted.empty() && xsynapse::note::slug(index->vault().name()) != wanted) continue;
@@ -81,7 +81,7 @@ std::string xsynapse::edit::create_note(const xsynapse::index::Indexes& indexes,
     const xsynapse::vault::Vault& vault = index.vault();
     xsynapse::note::Note note;
 
-    if (xsynapse::note::slug(title).empty()) refuse(utils::exception::InternalCode::InvalidArgument, "a note has a title");
+    if (!xsynapse::note::has_name(title)) refuse(utils::exception::InternalCode::InvalidArgument, "a note has a title");
     note.id = xsynapse::edit::free_id(indexes);
     note.title = std::string(title);
     stamp(note, author);
@@ -124,7 +124,7 @@ std::string xsynapse::edit::rename_note(xsynapse::index::Index& index, std::stri
     xsynapse::note::Note note = vault.load(path);
     std::string place(path);
 
-    if (xsynapse::note::slug(title).empty()) refuse(utils::exception::InternalCode::InvalidArgument, "a note has a title");
+    if (!xsynapse::note::has_name(title)) refuse(utils::exception::InternalCode::InvalidArgument, "a note has a title");
     if (note.title == title) return place;
     const bool moved = xsynapse::note::slug(note.title) != xsynapse::note::slug(title);
     if (std::ranges::find(note.aliases, note.title) == note.aliases.end()) note.aliases.push_back(note.title);
