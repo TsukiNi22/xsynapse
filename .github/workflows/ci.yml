@@ -92,9 +92,10 @@ jobs:
           retention-days: 1
 
   # The zip with every DLL and the setup of Windows, from a build of their own: nothing is published before them
+  # [windows] in the commit message runs this job and its test on Windows alone, nothing is published
   windows-setup:
     needs: [decide, tests]
-    if: needs.decide.outputs.build == 'true'
+    if: needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[windows]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     container:
