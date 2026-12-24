@@ -58,6 +58,16 @@ set(SRC_TESTS
     ui/web/RemoteAgents_test.cpp
     ui/web/Searches_test.cpp
 )
+# Ui (sub-part: window, offscreen)
+if(XSYNAPSE_GUI AND TARGET x::ui)
+    list(APPEND SRC_TESTS
+        ui/gui/graph_test.cpp
+        ui/gui/NotePane_test.cpp
+        ui/gui/Palette_test.cpp
+        ui/gui/Sidebar_test.cpp
+        ui/gui/texts_test.cpp
+    )
+endif()
 add_executable(unit_tests ${SRC_TESTS})
 
 # =========================
