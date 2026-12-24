@@ -64,6 +64,7 @@ set(SRC_TESTS
 if(XSYNAPSE_GUI AND TARGET x::ui)
     list(APPEND SRC_TESTS
         ui/gui/graph_test.cpp
+        ui/gui/lsan.cpp
         ui/gui/NotePane_test.cpp
         ui/gui/Palette_test.cpp
         ui/gui/Sidebar_test.cpp
