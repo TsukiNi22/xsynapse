@@ -24,6 +24,8 @@ File Description:
 #include <gtest/gtest.h>
 #include <optional>
 #include <string>
+#include <thread>
+#include <chrono>
 
 static x::net::Request request(const std::string& method, const std::string& host, const std::string& cookie = "",
     const std::string& origin = "")
@@ -82,6 +84,20 @@ TEST(Gate, SharedTakesPairedDevicesOnly)
     gate.revoke(visitor->device);
     EXPECT_FALSE(gate.visitor(request("GET", "10.0.0.2:47610", cookie)));
     EXPECT_THROW(gate.revoke("nobody"), utils::exception::IException);
+}
+
+TEST(Gate, LoopbackPeersArePaced)
+{
+    const xsynapse::test::World world;
+    xsynapse::web::Gate gate(world.places(), xsynapse::access::Way::Lan, "fingerprint");
+
+    for (const char* const address: {"127.0.0.1", "::1", "::ffff:127.0.0.1", "127.0.0.1", "127.0.0.1"}) {
+        EXPECT_THROW((void)gate.pair("000000000", "phone", address), utils::exception::IException);
+        // Too soon after a wrong code, whatever is typed
+        EXPECT_THROW((void)gate.pair(gate.code().display(), "phone", address), utils::exception::IException);
+        std::this_thread::sleep_for(std::chrono::milliseconds(1100));
+    }
+    EXPECT_FALSE(gate.pair(gate.code().display(), "phone", "127.0.0.1").empty());
 }
 
 TEST(Gate, DeviceNameIsOneShortLine)

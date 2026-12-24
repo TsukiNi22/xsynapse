@@ -36,6 +36,7 @@ File Description:
     #include <string_view>                           // std::string_view
     #include <filesystem>                            // std::filesystem::file_time_type
     #include <optional>                              // std::optional
+    #include <chrono>                                // std::chrono::steady_clock
     #include <string>                                // std::string
     #include <vector>                                // std::vector
     #include <mutex>                                 // std::mutex
@@ -67,6 +68,7 @@ class Gate {
         x::security::DeviceRegistry _registry;
         x::security::HostAuth _auth;
         std::filesystem::file_time_type _read{}; // devices.json as loaded
+        std::chrono::steady_clock::time_point _wrong{}; // last wrong code of a loopback address
         std::mutex _lock;
 
         // ---------- Pre-Function -------- //

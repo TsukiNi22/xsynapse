@@ -30,6 +30,21 @@ static constexpr std::chrono::seconds CODE_LIFE{300};
 static constexpr std::size_t CODE_LENGTH = 9;
 static constexpr std::size_t NAME_LENGTH = 40;
 static constexpr int MOST_TRIES = 5;
+static constexpr std::chrono::seconds TUNNEL_PAUSE{1}; // after a wrong code from this computer
+
+// A tunnel connects from this computer: such an address names nobody
+static bool is_loopback(std::string_view address)
+{
+    const std::string_view plain = x::security::plain_address(address);
+
+    return plain == "::1" || plain.starts_with("127.");
+}
+
+static x::security::HostPolicy policy(const bool ban)
+{
+    return {.maxFailures = MOST_TRIES, .ban = ban, .banDuration = std::chrono::hours(1),
+        .approval = x::security::Approval::Never, .codeFailures = MOST_TRIES};
+}
 
 std::string xsynapse::web::device_name(std::string_view name)
 {
@@ -99,11 +114,20 @@ std::string xsynapse::web::Gate::pair(std::string_view code, std::string_view na
         .address = std::string(address),
     };
 
+    // The tries of a tunnel are paced instead of banning its address, which every device behind it shares
+    const bool local = is_loopback(address);
+    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    if (local && now - this->_wrong < TUNNEL_PAUSE)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::UnauthorizedCall, "wait a second and try again");
+
     this->reread_();
+    this->_auth.configure(policy(!local));
     const x::security::AuthDecision decision = this->_auth.verify(attempt,
         {{"method", "code"}, {"code", std::string(code)}, {"remember", true}});
-    if (!decision.accepted)
+    if (!decision.accepted) {
+        if (local) this->_wrong = now;
         throw utils::exception::ErrorException(utils::exception::InternalCode::UnauthorizedCall, decision.reason);
+    }
 
     x::security::Device device;
     device.name = xsynapse::web::device_name(name);
@@ -140,8 +164,7 @@ void xsynapse::web::Gate::revoke(std::string_view id)
 xsynapse::web::Gate::Gate(const xsynapse::vault::Places& places, const xsynapse::access::Way way, const std::string& fingerprint)
 : _places{places}, _way{way}, _access{"xsynapse-session", std::chrono::duration_cast<std::chrono::seconds>(TICKET_LIFE)},
 _code{CODE_LENGTH, CODE_LIFE}, _registry{places.data / "pairing"},
-_auth{"xsynapse", _code, _registry, fingerprint, {.maxFailures = MOST_TRIES, .ban = true,
-    .banDuration = std::chrono::hours(1), .approval = x::security::Approval::Never, .codeFailures = MOST_TRIES}}
+_auth{"xsynapse", _code, _registry, fingerprint, policy(true)}
 {
     this->_registry.load();
 }
