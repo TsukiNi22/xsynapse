@@ -112,8 +112,23 @@ TEST(TtyEditor, VisualThenEditorThenTheSystemOne)
         return name == "VISUAL" ? "code -w" : "nano";
     };
     const x::app::Environment none = [](std::string_view) -> std::optional<std::string> {return std::nullopt;};
+    const std::function<bool(std::string_view)> all = [](std::string_view) {return true;};
+    const std::function<bool(std::string_view)> nothing = [](std::string_view) {return false;};
 
-    EXPECT_EQ(xsynapse::tty::editor_command(both, false), (std::vector<std::string>{"code", "-w"}));
-    EXPECT_EQ(xsynapse::tty::editor_command(none, false), std::vector<std::string>{"vi"});
-    EXPECT_EQ(xsynapse::tty::editor_command(none, true), std::vector<std::string>{"notepad"});
+    EXPECT_EQ(xsynapse::tty::editor_command(both, all, false), (std::vector<std::string>{"code", "-w"}));
+    EXPECT_EQ(xsynapse::tty::editor_command(none, all, false), std::vector<std::string>{"nano"});
+    EXPECT_EQ(xsynapse::tty::editor_command(none, nothing, false), std::vector<std::string>{"vi"});
+    EXPECT_EQ(xsynapse::tty::editor_command(none, all, true), std::vector<std::string>{"notepad"});
+}
+
+TEST(TtyEditor, QuotesKeepBlanksAndNothingElseIsRead)
+{
+    const x::app::Environment quoted = [](std::string_view name) -> std::optional<std::string> {
+        if (name == "VISUAL") return "  ";
+        return "\"/opt/My Editor/bin\" --wait '' $HOME;true";
+    };
+    const std::function<bool(std::string_view)> nothing = [](std::string_view) {return false;};
+
+    EXPECT_EQ(xsynapse::tty::editor_command(quoted, nothing, false),
+        (std::vector<std::string>{"/opt/My Editor/bin", "--wait", "", "$HOME;true"}));
 }

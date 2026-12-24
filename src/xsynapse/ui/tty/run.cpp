@@ -28,39 +28,79 @@ File Description:
 #include <x/term/tui/terminal/capabilities.hpp>
 #include <x/term/tui/terminal/ITerminal.hpp>
 #include <x/app/process/Command.hpp>
+#include <x/app/doctor/Doctor.hpp>
 #include <x/app/paths/files.hpp>
 #include <x/term/tui/Loop.hpp>
-#include <sstream>
+#include <utility>
 #include <chrono>
+#include <cctype>
 
 static constexpr std::chrono::milliseconds TICK{200};
 static constexpr unsigned RELOAD_EVERY = 25; // ticks: agents and other editors change the notes
 static constexpr unsigned COMMIT_EVERY = 50; // ticks
 
-std::vector<std::string> xsynapse::tty::editor_command(const x::app::Environment& environment, const bool windows)
+// The words of a variable: blanks separate them, quotes keep them in one
+static std::vector<std::string> words_of(std::string_view value)
+{
+    std::vector<std::string> words;
+    std::string word;
+    bool open = false; // a word is being read
+    char quote = 0;
+
+    for (const char c: value) {
+        if (quote != 0) {
+            if (c == quote) quote = 0;
+            else word += c;
+        } else if (c == '"' || c == '\'') {
+            quote = c;
+            open = true;
+        } else if (std::isspace(static_cast<unsigned char>(c)) != 0) {
+            if (open) words.push_back(std::exchange(word, {}));
+            open = false;
+        } else {
+            word += c;
+            open = true;
+        }
+    }
+    if (open) words.push_back(word);
+    return words;
+}
+
+std::vector<std::string> xsynapse::tty::editor_command(const x::app::Environment& environment,
+    const std::function<bool(std::string_view)>& installed, const bool windows)
 {
     for (const char* name: {"VISUAL", "EDITOR"}) {
-        const std::optional<std::string> value = environment(name);
-        if (!value) continue;
-        std::istringstream words(*value);
-        std::vector<std::string> command;
-        std::string word;
-        while (words >> word)
-            command.push_back(word);
+        const std::vector<std::string> command = words_of(environment(name).value_or(""));
         if (!command.empty()) return command;
     }
-    return {windows ? "notepad" : "vi"};
+    if (windows) return {"notepad"};
+    return {installed("nano") ? "nano" : "vi"};
+}
+
+// A file of its own for the text, never over one left there by an edit that was not saved
+static std::filesystem::path edit_file(const std::filesystem::path& folder, const std::filesystem::path& note)
+{
+    std::filesystem::path file = folder / note.filename();
+    std::error_code error;
+
+    for (unsigned n = 2; std::filesystem::exists(file, error); ++n)
+        file = folder / (note.stem().string() + "-" + std::to_string(n) + note.extension().string());
+    return file;
 }
 
 // The note in a file of its own, saved when the editor ends. The file stays when it cannot be saved
 static void edit_note(xsynapse::tty::Screen& screen, const xsynapse::tty::Edited& edited, const xsynapse::vault::Places& places)
 {
-    const std::filesystem::path file = places.cache / "edit" / std::filesystem::path(edited.path).filename();
+    const std::filesystem::path file = edit_file(places.cache / "edit", edited.path);
+    const std::function<bool(std::string_view)> installed = [](std::string_view name) {
+        return x::app::find_program(name).has_value();
+    };
     #ifdef _WIN32
-        std::vector<std::string> command = xsynapse::tty::editor_command(x::app::process_environment(), true);
+        constexpr bool windows = true;
     #else
-        std::vector<std::string> command = xsynapse::tty::editor_command(x::app::process_environment(), false);
+        constexpr bool windows = false;
     #endif
+    std::vector<std::string> command = xsynapse::tty::editor_command(x::app::process_environment(), installed, windows);
 
     try {
         x::app::write_file(file, edited.source);

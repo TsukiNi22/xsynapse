@@ -25,9 +25,10 @@ File Description:
 
     #define _Attribute
     #include <utils/utils.hpp>              // _nodiscard
-    #include "../../core/agent/Service.hpp" // xsynapse::agent::Service
     #include "../../core/vault/places.hpp"  // xsynapse::vault::Places
     #include <x/app/environment.hpp>        // x::app::Environment
+    #include <string_view>                  // std::string_view
+    #include <functional>                   // std::function
     #include <string>                       // std::string
     #include <vector>                       // std::vector
 
@@ -38,8 +39,10 @@ namespace xsynapse::tty { // namespace start
 
 // Until quit. `note`: opened at the start, "" for none. Throws CliTTY without a terminal
 int run(const xsynapse::vault::Places& places, const std::string& note, std::ostream& warnings);
-// The editor of the person with its arguments: VISUAL, then EDITOR, then the one of the system
-_nodiscard std::vector<std::string> editor_command(const x::app::Environment& environment, const bool windows);
+// The editor of the person with its arguments: VISUAL, then EDITOR, then nano when `installed`, vi last.
+// Quotes keep blanks in an argument, nothing else is read as a shell would
+_nodiscard std::vector<std::string> editor_command(const x::app::Environment& environment,
+    const std::function<bool(std::string_view)>& installed, const bool windows);
 
 } // namespace end
 

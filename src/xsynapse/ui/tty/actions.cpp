@@ -51,7 +51,7 @@ void xsynapse::tty::Screen::ask_(const xsynapse::tty::Ask ask)
                 "enter               open",
                 "backspace           note seen before",
                 "f, space            brief or full",
-                "e, ctrl+e           edit in $EDITOR",
+                "e, ctrl+e           edit ($VISUAL, $EDITOR, nano, vi)",
                 "n, alt+n            new note",
                 "r  m  d             rename, move, delete",
                 "g, ctrl+g           graph around the note",
