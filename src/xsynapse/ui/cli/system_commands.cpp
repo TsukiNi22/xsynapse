@@ -28,9 +28,11 @@ File Description:
 #include <x/app/process/Command.hpp>
 #include <x/app/doctor/Doctor.hpp>
 #include <x/mcp/Server.hpp>
+#include <filesystem>
 #include <algorithm>
 #include <iostream>
 #include <sstream>
+#include <chrono>
 
 static std::vector<std::string> lines_of(const std::string& text)
 {
@@ -63,6 +65,18 @@ static void show_change(std::ostream& output, const xsynapse::setup::Change& cha
         output << "  + " << after[i] << '\n';
 }
 
+// To be pasted in a shell: an argument with a blank is quoted
+static std::string command_line(const std::vector<std::string>& command)
+{
+    std::string line;
+
+    for (const std::string& argument: command) {
+        if (!line.empty()) line += ' ';
+        line += argument.find(' ') == std::string::npos ? argument : '"' + argument + '"';
+    }
+    return line;
+}
+
 static bool run_plan(xsynapse::cli::Context& context, const xsynapse::setup::Agent& agent, const xsynapse::setup::Plan& plan)
 {
     if (plan.changes.empty() && plan.command.empty() && plan.manual.empty()) {
@@ -70,13 +84,19 @@ static bool run_plan(xsynapse::cli::Context& context, const xsynapse::setup::Age
         return true;
     }
     context.output << "== " << agent.label << '\n';
-    if (!plan.command.empty()) context.output << "$ " << xsynapse::cli::joined(plan.command, 0, ' ') << '\n';
+    if (!plan.command.empty()) context.output << "$ " << command_line(plan.command) << '\n';
     for (const xsynapse::setup::Change& change: plan.changes)
         show_change(context.output, change);
     if (!plan.manual.empty()) context.output << "by hand: " << plan.manual << '\n';
     if (plan.changes.empty() && plan.command.empty()) return true;
     if (!xsynapse::cli::confirm(context, "Apply to " + agent.label + "?")) return false;
 
+    // An agent installed as a script (claude.cmd of npm on Windows) is not a program that can be started
+    if (!plan.command.empty() && !x::app::find_program(plan.command.front())) {
+        xsynapse::setup::apply(plan);
+        context.output << "not in the PATH: " << plan.command.front() << ", run by hand: " << command_line(plan.command) << '\n';
+        return false;
+    }
     if (!plan.command.empty()) {
         const std::vector<std::string> arguments(plan.command.begin() + 1, plan.command.end());
         const x::app::CommandResult result = x::app::run_command(plan.command.front(), arguments, {.timeout = std::chrono::seconds(60)});
@@ -249,17 +269,34 @@ int xsynapse::cli::doctor_command(xsynapse::cli::Context& context)
     return x::app::healthy(findings) ? OK : 1;
 }
 
-int xsynapse::cli::mcp_command(xsynapse::cli::Context& context)
+// What an agent of this computer holds now, held to `vault` when the server is bound to one
+static xsynapse::access::Grant local_agent(const std::filesystem::path& config, const std::string& vault, const std::string& folder)
 {
-    xsynapse::access::Rights rights(context.places.config);
-    xsynapse::agent::Service service{xsynapse::vault::Library(context.places)};
+    xsynapse::access::Rights rights(config);
 
     rights.load();
     const xsynapse::access::Grant grant = xsynapse::access::lower(rights.agent(), rights.ceiling(xsynapse::access::Way::Local));
+    if (vault.empty()) return grant;
+    return xsynapse::access::narrowed(grant, vault, folder).value_or(xsynapse::access::Grant{});
+}
+
+int xsynapse::cli::mcp_command(xsynapse::cli::Context& context)
+{
+    const std::string& in = context.arguments.in.empty() ? context.arguments.vault : context.arguments.in;
+    xsynapse::agent::Service service{xsynapse::vault::Library(context.places)};
+    auto [vault, folder] = xsynapse::cli::vault_folder(in);
+
+    if (!vault.empty()) vault = service.library().open(vault).name();
+    if (!folder.empty()) folder = xsynapse::vault::safe_folder(folder);
+    const xsynapse::access::Grant grant = local_agent(context.places.config, vault, folder);
+    if (!vault.empty() && xsynapse::access::highest_level(grant) == xsynapse::access::Level::None)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::UnauthorizedCall,
+            "agents have no right on " + in + " (see xsynapse rights)");
     const std::string name = context.arguments.actor.empty() ? "agent" : context.arguments.actor;
     // Nothing but the protocol goes to the output
     xsynapse::cli::use_vectors(context, service, std::cerr);
     xsynapse::mcp::Client client{.service = service, .actor = {name, grant}};
+    client.rights = [config = context.places.config, vault, folder]() {return local_agent(config, vault, folder);};
     x::mcp::Registry registry;
     xsynapse::mcp::add_tools(registry, client);
     x::mcp::Server server(xsynapse::mcp::server_info(), registry, xsynapse::mcp::policy_of(grant));

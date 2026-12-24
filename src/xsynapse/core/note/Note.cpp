@@ -28,9 +28,20 @@ File Description:
 #include <charconv>
 #include <cstdint>
 #include <chrono>
+#include <cctype>
 #include <ctime>
 
 static constexpr std::string_view ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"; // 31 characters, no i l o 0 1
+
+bool xsynapse::note::device_name(std::string_view name)
+{
+    std::string stem(name.substr(0, name.find('.')));
+
+    for (char& c: stem)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul") return true;
+    return stem.size() == 4 && (stem.starts_with("com") || stem.starts_with("lpt")) && stem.back() >= '1' && stem.back() <= '9';
+}
 
 std::string xsynapse::note::slug(std::string_view text)
 {
@@ -49,7 +60,8 @@ std::string xsynapse::note::slug(std::string_view text)
         gap = false;
         result += static_cast<char>(byte < 0x80 ? std::tolower(byte) : byte);
     }
-    return result.empty() ? "note" : result;
+    if (result.empty()) return "note";
+    return xsynapse::note::device_name(result) ? result + "_" : result;
 }
 
 std::string xsynapse::note::new_id(const std::size_t length)

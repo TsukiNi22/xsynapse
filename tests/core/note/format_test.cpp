@@ -21,6 +21,9 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsynapse/core/note/format.hpp"
 #include <gtest/gtest.h>
+#include <string_view>
+#include <string>
+#include <vector>
 
 static constexpr std::string_view SAMPLE =
     "syn 1\n"
@@ -98,4 +101,13 @@ TEST(Format, RefusesWhatIsNotANote)
     EXPECT_THROW((void)xsynapse::note::parse("# Markdown\n"), utils::exception::IException);
     EXPECT_THROW((void)xsynapse::note::parse("syn 1\ntitle no id\n"), utils::exception::IException);
     EXPECT_THROW((void)xsynapse::note::parse("syn 1\nid abcd\n@@ name without number\n"), utils::exception::IException);
+}
+
+TEST(Format, NeverNamesAFileAfterADevice)
+{
+    EXPECT_EQ(xsynapse::note::slug("Con"), "con_");
+    EXPECT_EQ(xsynapse::note::slug("LPT 1"), "lpt-1");
+    EXPECT_EQ(xsynapse::note::slug("lpt1"), "lpt1_");
+    EXPECT_EQ(xsynapse::note::slug("Contacts"), "contacts");
+    EXPECT_FALSE(xsynapse::note::device_name("com0"));
 }

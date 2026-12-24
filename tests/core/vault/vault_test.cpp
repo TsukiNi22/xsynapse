@@ -22,7 +22,10 @@ File Description:
 #include "xsynapse/core/vault/packing.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <filesystem>
 #include <fstream>
+#include <string>
+#include <vector>
 
 TEST(Vault, SavesAndLoadsANote)
 {
@@ -100,6 +103,11 @@ TEST(Vault, RefusesPathsOutsideItself)
     EXPECT_THROW((void)xsynapse::vault::safe_folder("/etc"), utils::exception::IException);
     EXPECT_THROW((void)xsynapse::vault::safe_folder(".git"), utils::exception::IException);
     EXPECT_EQ(xsynapse::vault::safe_folder("a/b/"), "a/b");
+    // Windows: separators and devices of its own
+    EXPECT_THROW((void)xsynapse::vault::safe_folder("..\\.."), utils::exception::IException);
+    EXPECT_THROW((void)xsynapse::vault::safe_folder("a/NUL"), utils::exception::IException);
+    EXPECT_THROW((void)xsynapse::vault::safe_folder("com1.old"), utils::exception::IException);
+    EXPECT_EQ(xsynapse::vault::safe_folder("console"), "console");
 }
 
 #ifndef _WIN32

@@ -23,6 +23,7 @@ File Description:
 #include "xsynapse/platform/terminal.hpp"
 #include "xsynapse/ui/cli/commands.hpp"
 #include <x/app/paths/Paths.hpp>
+#include <exception>
 #include <iostream>
 
 _cold int main(int argc, char* argv[])
@@ -30,6 +31,7 @@ _cold int main(int argc, char* argv[])
     const std::vector<std::string> arguments(argv, argv + argc);
     const bool terminal = xsynapse::platform::output_is_terminal();
 
+    xsynapse::platform::utf8_console();
     try {
         xsynapse::cli::Context context{
             .arguments = xsynapse::cli::parse_arguments(arguments),
