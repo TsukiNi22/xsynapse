@@ -1,0 +1,15 @@
+# What the xsuite hub knows of this application
+name = "xsynapse"
+summary = "Knowledge vault for people and AI agents: notes, links, search and graph"
+repo = "https://github.com/TsukiNi22/xsynapse"
+docs = "https://tsukini22.github.io/xsynapse/docs/"
+changelog = "CHANGELOG.md"
+
+[packages]
+linux = { universe = "xsynapse" }
+windows = { asset = "xsynapse-windows-x64.zip" }
+android = { asset = "xsynapse.apk" }
+
+[status]
+version = "xsynapse --version"
+process = "xsynapse"

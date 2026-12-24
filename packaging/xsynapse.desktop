@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=xsynapse
+GenericName=Knowledge vault
+GenericName[fr]=Coffre de connaissances
+Comment=Write, link and search notes, for you and your AI agents
+Comment[fr]=Écrire, relier et retrouver des notes, pour vous et vos agents IA
+Exec=xsynapse gui
+Icon=xsynapse
+Terminal=false
+Categories=Office;Utility;
+Keywords=notes;markdown;obsidian;graph;knowledge;mcp;
+StartupNotify=true
