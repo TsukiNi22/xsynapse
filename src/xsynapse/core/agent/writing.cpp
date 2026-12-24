@@ -23,9 +23,21 @@ File Description:
 #include "xsynapse/core/edit/operations.hpp"
 #include "xsynapse/core/agent/Service.hpp"
 #include "xsynapse/core/note/Note.hpp"
+#include "xsynapse/core/sync/sync.hpp"
 #include <algorithm>
+#include <iostream>
 
 static constexpr std::size_t MOST_DUPLICATES = 3; // told in a refusal
+
+// What waited long enough is committed before something new is written
+static void commit_idle(const xsynapse::index::Indexes& indexes)
+{
+    for (const std::unique_ptr<xsynapse::index::Index>& index: indexes) {
+        try {(void)xsynapse::sync::auto_commit(index->vault());}
+        // The write still has to happen
+        catch (const utils::exception::IException& error) {std::cerr << "xsynapse: not committed: " << error.info() << '\n';}
+    }
+}
 
 static void refuse(const utils::exception::InternalCode code, const std::string& reason)
 {
@@ -187,6 +199,7 @@ std::string xsynapse::agent::Service::write(xsynapse::agent::Session& session, c
     const xsynapse::agent::Draft draft = xsynapse::agent::parse_draft(request.text);
 
     this->sync();
+    commit_idle(this->_indexes);
     if (request.ref.empty()) return this->create_(session, actor, draft, request.in);
     return this->change_(session, actor, draft, request.ref);
 }

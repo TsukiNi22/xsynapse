@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.0]
+
+### Added
+- `xsynapse import`: an Obsidian vault read into a vault (front matter, tags, aliases, links, headings, attachments);
+  imported again, only changed sources are updated and notes edited since are left alone.
+- `xsynapse export`: the vault as a Markdown vault.
+- `xsynapse sync`: the git repository of a vault, commit after a minute without change, push on demand after the list
+  of what leaves and a search for secrets, conflicts settled by section, newest or by hand.
+- `xsynapse vault clone`: a repository and the vaults it holds.
+
 ## [0.3.0]
 
 ### Added

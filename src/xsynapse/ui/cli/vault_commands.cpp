@@ -114,7 +114,8 @@ int xsynapse::cli::vault_command(xsynapse::cli::Context& context)
     else if (action == "default") library.setDefault(xsynapse::cli::target(context, 1, "name"));
     else if (action == "forget") library.forget(xsynapse::cli::target(context, 1, "name"));
     else if (action == "set") set_vault(context, library);
-    else invalid("vault: list, add, default, forget or set");
+    else if (action == "clone") xsynapse::cli::clone_vaults(context, library);
+    else invalid("vault: list, add, default, forget, set or clone");
     return OK;
 }
 

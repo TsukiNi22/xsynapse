@@ -88,6 +88,12 @@ int delete_command(xsynapse::cli::Context& context);
 int rename_command(xsynapse::cli::Context& context);
 int move_command(xsynapse::cli::Context& context);
 int index_command(xsynapse::cli::Context& context);
+/* carried in and out */
+int import_command(xsynapse::cli::Context& context);
+int export_command(xsynapse::cli::Context& context);
+int sync_command(xsynapse::cli::Context& context);
+// "vault clone <url> <folder>": the vaults found registered under a name asked
+void clone_vaults(xsynapse::cli::Context& context, const xsynapse::vault::Library& library);
 
 /* system */
 int settings_command(xsynapse::cli::Context& context);

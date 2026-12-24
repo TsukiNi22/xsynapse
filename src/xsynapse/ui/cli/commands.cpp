@@ -35,6 +35,8 @@ int xsynapse::cli::run(xsynapse::cli::Context& context)
         {"history", xsynapse::cli::history_command}, {"trash", xsynapse::cli::trash_command},
         {"delete", xsynapse::cli::delete_command}, {"rename", xsynapse::cli::rename_command},
         {"move", xsynapse::cli::move_command}, {"index", xsynapse::cli::index_command},
+        {"import", xsynapse::cli::import_command}, {"export", xsynapse::cli::export_command},
+        {"sync", xsynapse::cli::sync_command},
         {"settings", xsynapse::cli::settings_command}, {"setup", xsynapse::cli::setup_command},
         {"doctor", xsynapse::cli::doctor_command}, {"mcp", xsynapse::cli::mcp_command},
     };

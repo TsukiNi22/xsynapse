@@ -41,6 +41,11 @@ static const char* const DESCRIPTION =
     "  xsynapse links <note>             links and backlinks (--depth)\n"
     "  xsynapse list [vault/folder]      vaults, folders and notes\n"
     "  xsynapse vault [list|add <name> <folder>|default <name>|forget <name>|set <name> <key> <value>]\n"
+    "  xsynapse vault clone <url> <folder>  a repository and the vaults it holds\n"
+    "  xsynapse import <folder> [--in f] an Obsidian vault, only read (--vault)\n"
+    "  xsynapse export <folder>          as a Markdown vault (--vault)\n"
+    "  xsynapse sync [status|init [folder]|remote <url>|commit|pull|push]\n"
+    "  xsynapse sync [resolve <path> ours|theirs|ignore <folder>|annex <folder> [url]]\n"
     "  xsynapse history <note> [restore <version>]\n"
     "  xsynapse trash [list|restore <entry>|empty]\n"
     "  xsynapse delete <note>            to the trash\n"
@@ -141,7 +146,7 @@ std::string xsynapse::cli::completion_text(std::string_view shell)
     const std::optional<x::app::Shell> named = x::app::shell_named(shell);
     const std::vector<std::string> commands = {
         "find", "read", "write", "links", "list", "vault", "history", "trash", "delete", "rename", "move",
-        "index", "settings", "setup", "mcp", "doctor", "completion",
+        "index", "import", "export", "sync", "settings", "setup", "mcp", "doctor", "completion",
     };
 
     if (!named)
