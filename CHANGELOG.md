@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0]
+
+### Added
+
+- The window (`xsynapse gui`): vaults and folders, the note with its live preview, links, backlinks and a local graph.
+- Graph of the notes in 2D and 3D: filters by vault, folder, tag and text, depth around a note, pinned nodes, keyboard.
+- Search palette, versions, trash, settings and the synchronisation of each vault.
+
 ## [0.4.0]
 
 ### Added

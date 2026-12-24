@@ -101,6 +101,9 @@ int setup_command(xsynapse::cli::Context& context);
 int doctor_command(xsynapse::cli::Context& context);
 int mcp_command(xsynapse::cli::Context& context);
 
+/* interfaces */
+int gui_command(xsynapse::cli::Context& context); // throws InvalidArgument: built without the window
+
 } // namespace end
 
 #endif /* COMMANDS_H */

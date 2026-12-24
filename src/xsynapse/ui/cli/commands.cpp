@@ -39,6 +39,7 @@ int xsynapse::cli::run(xsynapse::cli::Context& context)
         {"sync", xsynapse::cli::sync_command},
         {"settings", xsynapse::cli::settings_command}, {"setup", xsynapse::cli::setup_command},
         {"doctor", xsynapse::cli::doctor_command}, {"mcp", xsynapse::cli::mcp_command},
+        {"gui", xsynapse::cli::gui_command},
     };
     const xsynapse::cli::Arguments& arguments = context.arguments;
 
@@ -52,6 +53,7 @@ int xsynapse::cli::run(xsynapse::cli::Context& context)
         return OK;
     }
     if (arguments.common.doctor) return xsynapse::cli::doctor_command(context);
+    if (arguments.common.interface == x::app::Interface::Gui) return xsynapse::cli::gui_command(context);
     // Alone: what can be done
     if (arguments.command.empty()) return xsynapse::cli::list_command(context);
     const auto it = COMMANDS.find(arguments.command);

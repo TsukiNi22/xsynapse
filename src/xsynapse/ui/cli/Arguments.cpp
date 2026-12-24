@@ -56,6 +56,7 @@ static const char* const DESCRIPTION =
     "  xsynapse setup [agents|remove] [agent...]  declare xsynapse in the AI agents of this computer\n"
     "  xsynapse setup vectors [small|gpu|off]    search by meaning with a local model\n"
     "  xsynapse mcp [--as <name>]        MCP server on stdio\n"
+    "  xsynapse gui [note]               the window (--gui): notes, links, graph in 2D and 3D\n"
     "  xsynapse doctor                   what is there and what is missing\n"
     "  xsynapse completion <bash|zsh|fish>";
 
@@ -146,7 +147,7 @@ std::string xsynapse::cli::completion_text(std::string_view shell)
     const std::optional<x::app::Shell> named = x::app::shell_named(shell);
     const std::vector<std::string> commands = {
         "find", "read", "write", "links", "list", "vault", "history", "trash", "delete", "rename", "move",
-        "index", "import", "export", "sync", "settings", "setup", "mcp", "doctor", "completion",
+        "index", "import", "export", "sync", "settings", "setup", "mcp", "gui", "doctor", "completion",
     };
 
     if (!named)
