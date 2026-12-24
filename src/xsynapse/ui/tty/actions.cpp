@@ -22,6 +22,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsynapse/core/edit/operations.hpp"
 #include "xsynapse/ui/tty/Screen.hpp"
+#include <memory>
 
 static xsynapse::index::Index& index_of(const xsynapse::agent::Service& service, std::string_view vault)
 {

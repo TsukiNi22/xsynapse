@@ -27,6 +27,7 @@ File Description:
     #include <utils/utils.hpp>                  // _nodiscard
     #include "../../core/settings/Settings.hpp" // xsynapse::settings::load_settings
     #include "../../core/agent/Refresher.hpp"   // xsynapse::agent::Refresher
+    #include "../../core/agent/Builder.hpp"     // xsynapse::agent::Builder
     #include "../../core/agent/Service.hpp"     // xsynapse::agent::Service
     #include "../../core/agent/Seeker.hpp"      // xsynapse::agent::Seeker
     #include "LinksPanel.hpp"                   // xsynapse::gui::LinksPanel
@@ -67,9 +68,11 @@ class MainWindow: public QWidget {
         std::string _commitError; // told once
         std::string _scanError;   // told once
         std::vector<std::string> _seen; // vaults and versions of their indexes, as shown
+        std::string _wanted; // a note asked at the start, not known yet
         // Last: ended first, their threads call the window
         xsynapse::agent::Seeker _seeker;
         xsynapse::agent::Refresher _refresher;
+        xsynapse::agent::Builder _builder;
 
         // ---------- Pre-Function -------- //
 
@@ -86,6 +89,7 @@ class MainWindow: public QWidget {
         void scanned_(void); // the indexes brought up to date; on the thread of the window
         _nodiscard bool moved_(void); // an index was written by another connection since the last call
         void views_(void);   // after a change of the notes
+        void built_(void);   // what the builder made is shown; on the thread of the window
         void watch_(void);
         void commit_(void);  // what the vaults ask to be committed by itself
         void open_(const std::string& vault, const std::string& path);
@@ -118,7 +122,8 @@ class MainWindow: public QWidget {
         // A first vault asked when there is none; false: refused
         _nodiscard bool ensureVault(void);
         void follow(const std::string& target); // a [[link]], an id or a title
-        void catchUp(void); // the disk read here and now, for a note asked at the start
+        // A note asked at the start: at once when known, else when the disk is read
+        void reach(const std::string& note);
 
         // ---------- Constructor --------- //
 

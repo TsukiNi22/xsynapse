@@ -22,6 +22,10 @@ File Description:
 #include "xsynapse/ui/tty/Screen.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <optional>
+#include <string>
+#include <memory>
+#include <chrono>
 
 struct Terminal {
     xsynapse::test::World world;
@@ -30,6 +34,15 @@ struct Terminal {
     xsynapse::agent::Service service{world.library()};
     xsynapse::tty::Screen screen{service, {}, x::term::dark_theme(), false};
 
+    Terminal(void) {(void)this->settle();};
+    // What the threads build is taken, then what that asked in turn; true: the last part brought something
+    bool settle(void)
+    {
+        this->screen.wait();
+        (void)this->screen.poll(std::chrono::steady_clock::now());
+        this->screen.wait();
+        return this->screen.poll(std::chrono::steady_clock::now());
+    };
     void press(const std::string& key) {this->screen.handle(*x::term::parse_key(key));};
     std::string shown(const int cols = 120)
     {
@@ -125,7 +138,23 @@ TEST(TtyScreen, SettlesTheGraphOffTheThreadThatDraws)
 
     terminal.screen.open("work", terminal.first);
     terminal.press("g");
-    terminal.screen.wait();
-    EXPECT_TRUE(terminal.screen.poll(std::chrono::steady_clock::now()));
+    // Built off this thread, then settled off it: two things to take
+    EXPECT_TRUE(terminal.settle());
     EXPECT_NE(terminal.shown().find("depth 1"), std::string::npos);
+}
+
+TEST(TtyScreen, SelectsANewNoteOnceTheTreeHasIt)
+{
+    Terminal terminal;
+    const std::string third = terminal.world.note("", "Third", "late");
+
+    EXPECT_FALSE(terminal.screen.reach("nothing of this name"));
+    // Written beside the screen: not in its index before a scan
+    for (const std::unique_ptr<xsynapse::index::Index>& index: terminal.service.indexes())
+        (void)index->refresh();
+    EXPECT_TRUE(terminal.screen.reach("Third"));
+    EXPECT_EQ(terminal.screen.shown(), third);
+    terminal.screen.reload();
+    (void)terminal.settle();
+    EXPECT_NE(terminal.shown().find("Third"), std::string::npos);
 }

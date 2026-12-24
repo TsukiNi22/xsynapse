@@ -27,6 +27,7 @@ File Description:
 #include <x/ui/widgets/controls.hpp>
 #include <x/ui/widgets/basics.hpp>
 #include <QInputDialog>
+#include <utility>
 
 void xsynapse::gui::MainWindow::newNote_(void)
 {

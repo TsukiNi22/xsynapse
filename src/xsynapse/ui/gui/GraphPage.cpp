@@ -26,6 +26,7 @@ File Description:
 #include <QVBoxLayout>
 #include <QPushButton>
 #include <algorithm>
+#include <optional>
 #include <set>
 
 // The choice is kept when it is still offered
@@ -49,7 +50,8 @@ static void folders_of(const xsynapse::browse::Folder& folder, std::set<std::str
     }
 }
 
-xsynapse::gui::GraphPage::GraphPage(const x::design::Texts& texts, QWidget* parent): QWidget(parent), _texts{texts}
+xsynapse::gui::GraphPage::GraphPage(const x::design::Texts& texts, xsynapse::agent::Builder& builder, QWidget* parent)
+: QWidget(parent), _texts{texts}, _builder{builder}
 {
     QVBoxLayout* page = new QVBoxLayout(this);
     QHBoxLayout* filters = new QHBoxLayout();
@@ -88,31 +90,42 @@ xsynapse::gui::GraphPage::GraphPage(const x::design::Texts& texts, QWidget* pare
     QObject::connect(whole, &QPushButton::clicked, this, [this]() {this->center("");});
 }
 
-void xsynapse::gui::GraphPage::choices_(void)
+void xsynapse::gui::GraphPage::setChoices(const std::vector<xsynapse::browse::Folder>& tree,
+    const std::vector<std::pair<std::string, std::size_t>>& counted)
 {
     QStringList vaults;
     QStringList folders;
     QStringList tags;
     std::set<std::string> paths;
 
-    for (const xsynapse::browse::Folder& vault: xsynapse::browse::tree_of(*this->_indexes)) {
+    for (const xsynapse::browse::Folder& vault: tree) {
         vaults.append(QString::fromStdString(vault.name));
         folders_of(vault, paths);
     }
     for (const std::string& path: paths)
         folders.append(QString::fromStdString(path));
-    for (const auto &[tag, _]: xsynapse::browse::tags_of(*this->_indexes))
+    for (const auto &[tag, _]: counted)
         tags.append(QString::fromStdString(tag));
     refill(this->_vaults, x::ui::translate(this->_texts, "vaults.all"), vaults);
     refill(this->_folders, x::ui::translate(this->_texts, "notes"), folders);
     refill(this->_tags, x::ui::translate(this->_texts, "tags.all"), tags);
 }
 
+void xsynapse::gui::GraphPage::show_(xsynapse::graph::Graph graph)
+{
+    this->_view->setGraph(std::move(graph));
+    if (!this->_centring) return;
+    this->_centring = false;
+    this->_view->select(this->_center);
+    this->_view->fit();
+}
+
 void xsynapse::gui::GraphPage::refresh(void)
 {
     xsynapse::graph::View view;
 
-    if (this->_indexes == nullptr) return;
+    // The filters tell of their first item while the page is still being made
+    if (this->_view == nullptr) return;
     view.vault = this->_vaults->currentData().toString().toStdString();
     const std::string folder = this->_folders->currentData().toString().toStdString();
     const std::string tag = this->_tags->currentData().toString().toStdString();
@@ -122,20 +135,14 @@ void xsynapse::gui::GraphPage::refresh(void)
     view.center = this->_center;
     view.depth = this->_depth->currentData().toUInt();
     this->_depth->setVisible(!this->_center.empty());
-    this->_view->setGraph(xsynapse::graph::build_graph(*this->_indexes, view));
-}
-
-void xsynapse::gui::GraphPage::setIndexes(const xsynapse::index::Indexes* indexes)
-{
-    this->_indexes = indexes;
-    this->choices_();
-    this->refresh();
+    this->_builder.ask("graph", [this, view](const xsynapse::index::Indexes& indexes) -> xsynapse::agent::Show {
+        return [this, graph = xsynapse::graph::build_graph(indexes, view)](void) {this->show_(graph);};
+    });
 }
 
 void xsynapse::gui::GraphPage::center(const std::string& key)
 {
     this->_center = key;
+    this->_centring = true;
     this->refresh();
-    this->_view->select(key);
-    this->_view->fit();
 }

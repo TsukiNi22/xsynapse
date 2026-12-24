@@ -34,6 +34,7 @@ File Description:
     #include <cstddef>                      // std::size_t
     #include <QTimer>                       // QTimer
     #include <vector>                       // std::vector
+    #include <string>                       // std::string
     #define _Attribute
     #include <cmath>                  // std::sqrt
 

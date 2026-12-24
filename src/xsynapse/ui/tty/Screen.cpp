@@ -20,17 +20,20 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
+#include "xsynapse/core/edit/operations.hpp"
 #include "xsynapse/core/browse/browse.hpp"
 #include "xsynapse/core/graph/graph.hpp"
 #include "xsynapse/ui/tty/Screen.hpp"
 #include <algorithm>
+#include <memory>
 
 static constexpr std::size_t MOST_PAST = 64;
 static constexpr std::size_t SETTLE = 300; // steps of the graph around at most
 
 _cold xsynapse::tty::Screen::Screen(xsynapse::agent::Service& service, const xsynapse::agent::Actor& actor,
     const x::term::Theme& theme, const bool unicode)
-: _service{service}, _actor{actor}, _theme{theme}, _unicode{unicode}, _seeker{service.library().places()}
+: _service{service}, _actor{actor}, _theme{theme}, _unicode{unicode}, _seeker{service.library().places()},
+_builder{service.library().places()}
 {
     this->reload();
 }
@@ -38,10 +41,10 @@ _cold xsynapse::tty::Screen::Screen(xsynapse::agent::Service& service, const xsy
 _cold void xsynapse::tty::Screen::reload(void)
 {
     this->_service.sync();
-    const std::vector<xsynapse::browse::Folder> vaults = xsynapse::browse::tree_of(this->_service.indexes());
-
-    this->_rows = xsynapse::tty::tree_rows(vaults, this->_closed);
-    this->_tree.resize(this->_rows.size());
+    // The tree reads every note: the builder makes it
+    this->_builder.ask("tree", [this](const xsynapse::index::Indexes& indexes) -> xsynapse::agent::Show {
+        return [this, vaults = xsynapse::browse::tree_of(indexes)](void) {this->grow_(vaults);};
+    });
     if (this->_path.empty()) return;
     // Gone meanwhile: nothing is shown
     try {this->show_(this->_vault, this->_path, false);}
@@ -53,6 +56,31 @@ _cold void xsynapse::tty::Screen::reload(void)
         this->_near = {};
         this->_side.resize(0);
     }
+}
+
+void xsynapse::tty::Screen::rows_(void)
+{
+    this->_rows = xsynapse::tty::tree_rows(this->_vaults, this->_closed);
+    this->_tree.resize(this->_rows.size());
+}
+
+void xsynapse::tty::Screen::grow_(std::vector<xsynapse::browse::Folder> vaults)
+{
+    this->_vaults = std::move(vaults);
+    this->rows_();
+    if (const std::optional<std::pair<std::string, std::string>> wanted = std::exchange(this->_reveal, std::nullopt))
+        this->select_(wanted->first, wanted->second);
+}
+
+bool xsynapse::tty::Screen::reach(std::string_view note)
+{
+    try {
+        const xsynapse::edit::Found found = xsynapse::edit::locate(this->_service.indexes(), note);
+        this->open(found.index->vault().name(), found.path);
+    } catch (const utils::exception::IException&) {
+        return false;
+    }
+    return true;
 }
 
 void xsynapse::tty::Screen::open(std::string_view vault, std::string_view path)
@@ -79,7 +107,10 @@ void xsynapse::tty::Screen::show_(std::string_view vault, std::string_view path,
         this->_vault = name;
         this->_path = place;
         this->_note = std::move(note);
-        if (other) this->_scroll = 0;
+        if (other) {
+            this->_scroll = 0;
+            this->_near = {};
+        }
         this->around_();
         return;
     }
@@ -97,18 +128,35 @@ void xsynapse::tty::Screen::around_(void)
         for (const xsynapse::browse::Neighbour& link: around.backlinks)
             this->_links.push_back({link.path, link.title, true});
     }
-    this->_near = {};
-    if (this->_graph) {
-        this->_near = xsynapse::tty::neighbourhood(this->_service.indexes(), this->_vault, this->_path, this->_depth, this->_unicode);
-        this->_solver.reset(xsynapse::graph::Layout(this->_near.graph, 2));
-        this->_solver.advance(SETTLE);
+    if (!this->_graph) {
+        this->_builder.drop("near");
+        this->_near = {};
+        this->_side.resize(this->_links.size());
+        return;
     }
-    this->_side.resize(this->_graph ? this->_near.tree.size() : this->_links.size());
+    // The graph shown stays until the new one of the same note is built
+    this->_side.resize(this->_near.tree.size());
+    this->_builder.ask("near", [this, vault = this->_vault, path = this->_path, depth = this->_depth,
+            unicode = this->_unicode](const xsynapse::index::Indexes& indexes) -> xsynapse::agent::Show {
+        const xsynapse::tty::Neighbourhood near = xsynapse::tty::neighbourhood(indexes, vault, path, depth, unicode);
+        return [this, vault, path, near](void) {
+            // Another note, or the graph put away, meanwhile
+            if (!this->_graph || vault != this->_vault || path != this->_path) return;
+            this->_near = near;
+            this->_solver.reset(xsynapse::graph::Layout(this->_near.graph, 2));
+            this->_solver.advance(SETTLE);
+            this->_side.resize(this->_near.tree.size());
+        };
+    });
 }
 
 bool xsynapse::tty::Screen::poll(const xsynapse::tty::Finder::Clock::time_point now)
 {
     bool fresh = this->_finder && this->_finder->refresh(this->_seeker, this->_actor, now);
+
+    fresh = this->_builder.deliver() || fresh;
+    const std::string error = this->_builder.takeError();
+    if (!error.empty()) this->report(error, x::term::Tone::Warn);
 
     // The graph around may have been dropped since its steps were asked
     if (this->_solver.update() && this->_solver.positions().size() == this->_near.graph.nodes.size()) {
@@ -147,13 +195,15 @@ void xsynapse::tty::Screen::select_(std::string_view vault, std::string_view pat
         opened = this->_closed.erase(xsynapse::graph::key_of(vault, folder)) > 0 || opened;
     }
     opened = this->_closed.erase(xsynapse::graph::key_of(vault, "")) > 0 || opened;
-    if (opened) {
-        this->_rows = xsynapse::tty::tree_rows(xsynapse::browse::tree_of(this->_service.indexes()), this->_closed);
-        this->_tree.resize(this->_rows.size());
-    }
+    if (opened) this->rows_();
     const auto it = std::find_if(this->_rows.begin(), this->_rows.end(),
         [&vault, &path](const xsynapse::tty::TreeRow& row) {return !row.folder && row.vault == vault && row.path == path;});
-    if (it != this->_rows.end()) this->_tree.select(static_cast<std::size_t>(it - this->_rows.begin()));
+    if (it != this->_rows.end()) {
+        this->_reveal.reset();
+        this->_tree.select(static_cast<std::size_t>(it - this->_rows.begin()));
+    } else
+        // Not in the tree built yet: a note just made, or the first one
+        this->_reveal = {std::string(vault), std::string(path)};
 }
 
 std::string xsynapse::tty::Screen::current_folder_(void) const

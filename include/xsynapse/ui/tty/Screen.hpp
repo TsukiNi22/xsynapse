@@ -25,6 +25,8 @@ File Description:
 
     #define _Attribute
     #include <utils/utils.hpp>              // _cold, _nodiscard
+    #include "../../core/agent/Builder.hpp" // xsynapse::agent::Builder
+    #include "../../core/browse/browse.hpp" // xsynapse::browse::Folder
     #include "../../core/agent/Seeker.hpp"  // xsynapse::agent::Seeker
     #include "../../core/graph/Solver.hpp"  // xsynapse::graph::Solver
     #include "../../core/note/Note.hpp"     // xsynapse::note::Note
@@ -90,6 +92,8 @@ class Screen {
         x::term::Theme _theme;
         bool _unicode;
         // The tree
+        std::vector<xsynapse::browse::Folder> _vaults; // as last built
+        std::optional<std::pair<std::string, std::string>> _reveal; // <vault, path> to select once in the tree
         std::vector<xsynapse::tty::TreeRow> _rows;
         std::set<std::string> _closed;
         x::term::List _tree;
@@ -122,10 +126,13 @@ class Screen {
         // Their own threads: a model server or a big graph never holds the keys
         xsynapse::agent::Seeker _seeker;
         xsynapse::graph::Solver _solver;
+        xsynapse::agent::Builder _builder; // of the tree and of the graph around
 
         // ---------- Pre-Function -------- //
         void show_(std::string_view vault, std::string_view path, const bool keep = true);
         void around_(void); // the links and the graph of the note shown
+        void rows_(void);   // the rows of the tree, folders opened or shut
+        void grow_(std::vector<xsynapse::browse::Folder> vaults); // the tree once built
         void back_(void);
         void select_(std::string_view vault, std::string_view path); // its row in the tree
         void key_(const x::term::Event& event); // nothing over the screen
@@ -142,15 +149,17 @@ class Screen {
         // ---------- Pre-Function -------- //
         void handle(const x::term::Event& event);
         _nodiscard std::optional<x::term::Point> draw(x::term::Grid& grid); // returns the cursor
-        _cold void reload(void); // the vaults read again, what is shown kept
-        void open(std::string_view vault, std::string_view path); // a note asked at the start
+        _cold void reload(void); // the vaults read again, what is shown kept; the tree follows once built
+        void open(std::string_view vault, std::string_view path);
+        // A note asked at the start, by id or title; false: not known, maybe once the disk is read
+        _nodiscard bool reach(std::string_view note);
         // The text the editor gave back, saved
         void save(const xsynapse::tty::Edited& edited, std::string_view text);
         // Asks the search due and takes what the threads computed; true: something new to draw
         bool poll(const xsynapse::tty::Finder::Clock::time_point now);
         // ------------ Function ---------- //
         /* setup */
-        inline void wait(void)                                                                   {this->_seeker.wait(); this->_solver.wait();}; // for what was asked of the threads
+        inline void wait(void)                                                                   {this->_seeker.wait(); this->_builder.wait(); this->_solver.wait();}; // for what was asked of the threads
         inline void report(std::string message, const x::term::Tone tone = x::term::Tone::Muted) {this->_status = std::move(message); this->_tone = tone;};
         /* getter */
         _nodiscard inline std::optional<xsynapse::tty::Edited> takeEdit(void) {return std::exchange(this->_edit, std::nullopt);};

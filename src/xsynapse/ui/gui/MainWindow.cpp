@@ -44,7 +44,9 @@ File Description:
 #include <QShortcut>
 #include <QSplitter>
 #include <algorithm>
+#include <exception>
 #include <optional>
+#include <utility>
 
 static constexpr int WATCH_EVERY = 3000;      // ms
 static constexpr unsigned VAULTS_EVERY = 5;   // ticks: new and forgotten vaults
@@ -55,6 +57,8 @@ xsynapse::gui::MainWindow::MainWindow(const xsynapse::vault::Places& places)
     (void)QMetaObject::invokeMethod(this, [this](void) {this->answered_();}, Qt::QueuedConnection);
 }}, _refresher{places, [this](void) {
     (void)QMetaObject::invokeMethod(this, [this](void) {this->scanned_();}, Qt::QueuedConnection);
+}}, _builder{places, [this](void) {
+    (void)QMetaObject::invokeMethod(this, [this](void) {this->built_();}, Qt::QueuedConnection);
 }}
 {
     QVBoxLayout* page = new QVBoxLayout(this);
@@ -69,8 +73,8 @@ xsynapse::gui::MainWindow::MainWindow(const xsynapse::vault::Places& places)
     this->_sidebar = new xsynapse::gui::Sidebar(this->_texts, open, columns);
     this->_stack = new QStackedWidget(columns);
     this->_pane = new xsynapse::gui::NotePane(this->_texts, index, this->_stack);
-    this->_graph = new xsynapse::gui::GraphPage(this->_texts, this->_stack);
-    this->_around = new xsynapse::gui::LinksPanel(this->_texts, open, columns);
+    this->_graph = new xsynapse::gui::GraphPage(this->_texts, this->_builder, this->_stack);
+    this->_around = new xsynapse::gui::LinksPanel(this->_texts, open, this->_builder, columns);
     this->_stack->addWidget(this->_pane);
     this->_stack->addWidget(this->_graph);
     columns->setStretchFactor(0, 1);
@@ -212,8 +216,8 @@ void xsynapse::gui::MainWindow::reload_(void)
     service->sync();
     this->_service = std::move(service);
     this->_seeker.reload(); // its vaults and the model server of the settings
+    this->_builder.reload();
     this->_around->setIndexes(&this->_service->indexes());
-    this->_graph->setIndexes(&this->_service->indexes());
     (void)this->moved_();
     this->views_();
     this->_refresher.ask();
@@ -241,6 +245,8 @@ void xsynapse::gui::MainWindow::scanned_(void)
     this->guard_([this]() {
         if (this->moved_()) this->views_();
     });
+    // Read now, or not there: said by follow()
+    if (!this->_wanted.empty()) this->follow(std::exchange(this->_wanted, ""));
 }
 
 void xsynapse::gui::MainWindow::ask_(const std::string& query, const std::string& mode)
@@ -264,13 +270,24 @@ void xsynapse::gui::MainWindow::answered_(void)
 
 void xsynapse::gui::MainWindow::views_(void)
 {
-    const xsynapse::index::Indexes& indexes = this->_service->indexes();
-
-    this->_sidebar->setTree(xsynapse::browse::tree_of(indexes), xsynapse::browse::tags_of(indexes));
-    this->_sidebar->select(this->_pane->vault(), this->_pane->path());
+    // The tree reads every note: the builder makes it, then the sidebar and the graph follow
+    this->_builder.ask("tree", [this](const xsynapse::index::Indexes& indexes) -> xsynapse::agent::Show {
+        return [this, tree = xsynapse::browse::tree_of(indexes), tags = xsynapse::browse::tags_of(indexes)](void) {
+            this->_sidebar->setTree(tree, tags);
+            this->_sidebar->select(this->_pane->vault(), this->_pane->path());
+            this->_graph->setChoices(tree, tags);
+            this->_graph->refresh();
+        };
+    });
     this->_pane->reload();
     this->_around->refresh();
-    this->_graph->setIndexes(&indexes);
+}
+
+void xsynapse::gui::MainWindow::built_(void)
+{
+    this->guard_([this]() {(void)this->_builder.deliver();});
+    const std::string error = this->_builder.takeError();
+    if (!error.empty()) x::ui::show_toast(this, QString::fromStdString(error), x::ui::Tone::Warn, 8000);
 }
 
 void xsynapse::gui::MainWindow::watch_(void)
@@ -318,14 +335,16 @@ void xsynapse::gui::MainWindow::open_(const std::string& vault, const std::strin
     });
 }
 
-void xsynapse::gui::MainWindow::catchUp(void)
+void xsynapse::gui::MainWindow::reach(const std::string& note)
 {
     if (this->_service == nullptr) return;
-    this->guard_([this]() {
-        for (const std::unique_ptr<xsynapse::index::Index>& index: this->_service->indexes())
-            (void)index->refresh();
-        this->views_();
-    });
+    try {
+        (void)xsynapse::edit::locate(this->_service->indexes(), note);
+        this->follow(note);
+    } catch (const utils::exception::IException&) {
+        // Maybe newer than the index: shown when the disk is read
+        this->_wanted = note;
+    }
 }
 
 void xsynapse::gui::MainWindow::follow(const std::string& target)

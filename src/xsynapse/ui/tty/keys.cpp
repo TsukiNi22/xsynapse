@@ -21,10 +21,10 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsynapse/core/edit/operations.hpp"
-#include "xsynapse/core/browse/browse.hpp"
 #include "xsynapse/core/graph/graph.hpp"
 #include "xsynapse/ui/tty/Screen.hpp"
 #include <algorithm>
+#include <memory>
 
 static constexpr unsigned DEEPEST = 4; // links from the note in the graph
 
@@ -139,6 +139,7 @@ void xsynapse::tty::Screen::pane_key_(const x::term::Event& event)
     }
 
     if (this->_tree.selected() >= this->_rows.size()) return;
+    this->_reveal.reset(); // the person moves in the tree: nothing takes the selection back
     const xsynapse::tty::TreeRow row = this->_rows[this->_tree.selected()];
     const std::string folder = xsynapse::graph::key_of(row.vault, row.path);
     // Left and right shut and open a folder, enter does both
@@ -147,8 +148,7 @@ void xsynapse::tty::Screen::pane_key_(const x::term::Event& event)
     if (shut || open) {
         if (shut) this->_closed.insert(folder);
         else this->_closed.erase(folder);
-        this->_rows = xsynapse::tty::tree_rows(xsynapse::browse::tree_of(this->_service.indexes()), this->_closed);
-        this->_tree.resize(this->_rows.size());
+        this->rows_();
         return;
     }
     if (!row.folder && (enter || x::term::is_key(event, "right"))) {

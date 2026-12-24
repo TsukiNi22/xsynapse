@@ -24,13 +24,17 @@ File Description:
     /* INCLUDE */
 
     #define _Attribute
-    #include <utils/utils.hpp>    // _nodiscard
-    #include "GraphView.hpp"      // xsynapse::gui::GraphView, NodeAction
-    #include <x/design/Texts.hpp> // x::design::Texts
-    #include <QComboBox>          // QComboBox
-    #include <QLineEdit>          // QLineEdit
-    #include <QWidget>            // QWidget
-    #include <string>             // std::string
+    #include <utils/utils.hpp>              // _nodiscard
+    #include "../../core/agent/Builder.hpp" // xsynapse::agent::Builder
+    #include "../../core/browse/browse.hpp" // xsynapse::browse::Folder
+    #include "GraphView.hpp"                // xsynapse::gui::GraphView, NodeAction
+    #include <x/design/Texts.hpp>           // x::design::Texts
+    #include <QComboBox>                    // QComboBox
+    #include <QLineEdit>                    // QLineEdit
+    #include <QWidget>                      // QWidget
+    #include <utility>                      // std::pair
+    #include <string>                       // std::string
+    #include <vector>                       // std::vector
 
     //----------------------------------------------------------------//
     /* CLASS */
@@ -40,8 +44,9 @@ namespace xsynapse::gui { // namespace start
 class GraphPage: public QWidget {
     private:
         const x::design::Texts& _texts;
-        const xsynapse::index::Indexes* _indexes = nullptr;
+        xsynapse::agent::Builder& _builder;
         std::string _center; // key of a note, "": the whole graph
+        bool _centring = false; // the next graph shown goes to its center
         QComboBox* _vaults = nullptr;
         QComboBox* _folders = nullptr;
         QComboBox* _tags = nullptr;
@@ -51,14 +56,16 @@ class GraphPage: public QWidget {
 
         // ---------- Pre-Function -------- //
 
-        void choices_(void); // vaults, folders and tags of the indexes
+        void show_(xsynapse::graph::Graph graph); // once built
 
     public:
 
         // ---------- Pre-Function -------- //
 
-        void setIndexes(const xsynapse::index::Indexes* indexes);
-        void refresh(void); // the graph again, with the same filters
+        // The vaults, folders and tags the filters offer
+        void setChoices(const std::vector<xsynapse::browse::Folder>& vaults,
+            const std::vector<std::pair<std::string, std::size_t>>& tags);
+        void refresh(void); // the graph again, with the same filters; shown once built
         void center(const std::string& key); // only what is around, "": everything
 
         // ------------ Function ---------- //
@@ -68,7 +75,7 @@ class GraphPage: public QWidget {
 
         // ---------- Constructor --------- //
 
-        explicit GraphPage(const x::design::Texts& texts, QWidget* parent = nullptr);
+        GraphPage(const x::design::Texts& texts, xsynapse::agent::Builder& builder, QWidget* parent = nullptr);
 };
 
 } // namespace end

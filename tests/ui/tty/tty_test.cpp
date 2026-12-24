@@ -27,6 +27,11 @@ File Description:
 #include "xsynapse/ui/tty/run.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <string_view>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
 
 TEST(TtyTree, ClosedFoldersHideWhatIsBelow)
 {
@@ -90,7 +95,7 @@ TEST(TtyBraille, DotsOfACell)
 
 TEST(TtyNeighbourhood, TreeFromTheNoteAndAnEmptyOneWhenUnknown)
 {
-    const xsynapse::test::World world;
+    xsynapse::test::World world;
     const std::string first = world.note("", "First", "to [[Second]]");
     (void)world.note("", "Second", "to [[Third]]");
     (void)world.note("", "Third", "alone");

@@ -19,6 +19,7 @@ File Description:
 
 #define _Exception
 #include <utils/utils.hpp>
+#include "xsynapse/core/agent/Builder.hpp"
 #include "xsynapse/core/agent/Service.hpp"
 #include "xsynapse/ui/gui/LinksPanel.hpp"
 #include "xsynapse/ui/gui/GraphPage.hpp"
@@ -26,6 +27,8 @@ File Description:
 #include "widgets.hpp"
 #include <gtest/gtest.h>
 #include <memory>
+#include <string>
+#include <vector>
 
 // Without Q_OBJECT the view is not found by its class
 static xsynapse::gui::GraphView* view_of(const QWidget& page)
@@ -41,6 +44,7 @@ class GraphPanelsTest: public ::testing::Test {
         xsynapse::test::Widgets _widgets;
         xsynapse::test::World _world;
         std::unique_ptr<xsynapse::agent::Service> _service;
+        std::unique_ptr<xsynapse::agent::Builder> _builder;
         std::vector<std::string> _opened; // "vault/path"
         std::string _a;
         std::string _b;
@@ -51,17 +55,30 @@ class GraphPanelsTest: public ::testing::Test {
             this->_b = this->_world.note("", "b", "end");
             this->_service = std::make_unique<xsynapse::agent::Service>(this->_world.library());
             this->_service->sync();
+            this->_builder = std::make_unique<xsynapse::agent::Builder>(this->_world.places());
+        }
+
+        // The graphs asked, built then shown
+        void built(void)
+        {
+            this->_builder->wait();
+            (void)this->_builder->deliver();
         }
 };
 
 TEST_F(GraphPanelsTest, LinksAndBacklinksOfTheShownNote)
 {
     xsynapse::gui::LinksPanel panel(this->_widgets.texts,
-        [this](const std::string& vault, const std::string& path) {this->_opened.push_back(vault + "/" + path);});
+        [this](const std::string& vault, const std::string& path) {this->_opened.push_back(vault + "/" + path);},
+        *this->_builder);
     const QList<QListWidget*> lists = panel.findChildren<QListWidget*>(); // links, backlinks
 
     panel.setIndexes(&this->_service->indexes());
     panel.show("work", this->_a);
+    this->built();
+    ASSERT_NE(view_of(panel), nullptr);
+    view_of(panel)->select("work/" + this->_b);
+    EXPECT_EQ(view_of(panel)->accessibleDescription(), "b");
     ASSERT_EQ(lists.size(), 2);
     ASSERT_EQ(lists[0]->count(), 2);
     EXPECT_EQ(lists[1]->count(), 0);
@@ -83,15 +100,19 @@ TEST_F(GraphPanelsTest, LinksAndBacklinksOfTheShownNote)
 
 TEST_F(GraphPanelsTest, TextFilterReachesTheGraph)
 {
-    xsynapse::gui::GraphPage page(this->_widgets.texts);
+    xsynapse::gui::GraphPage page(this->_widgets.texts, *this->_builder);
     xsynapse::gui::GraphView* view = view_of(page);
 
     ASSERT_NE(view, nullptr);
-    page.setIndexes(&this->_service->indexes());
+    page.refresh();
+    view->select("work/" + this->_a);
+    EXPECT_TRUE(view->accessibleDescription().isEmpty()); // not built yet
+    this->built();
     view->select("work/" + this->_a);
     EXPECT_EQ(view->accessibleDescription(), "a");
 
     page.findChild<QLineEdit*>()->setText("zzz");
+    this->built();
     view->select("work/" + this->_a);
     EXPECT_TRUE(view->accessibleDescription().isEmpty());
 }

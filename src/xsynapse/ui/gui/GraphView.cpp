@@ -26,6 +26,7 @@ File Description:
 #include <QKeyEvent>
 #include <algorithm>
 #include <QPainter>
+#include <string>
 #include <cmath>
 #include <map>
 

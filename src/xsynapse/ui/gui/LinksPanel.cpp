@@ -27,13 +27,16 @@ File Description:
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <functional>
+#include <optional>
+#include <memory>
 
 enum {
     PathRole = Qt::UserRole, // "" when no note is reached
 };
 
-xsynapse::gui::LinksPanel::LinksPanel(const x::design::Texts& texts, xsynapse::gui::OpenNote open, QWidget* parent)
-: QWidget(parent), _texts{texts}, _open{std::move(open)}
+xsynapse::gui::LinksPanel::LinksPanel(const x::design::Texts& texts, xsynapse::gui::OpenNote open,
+    xsynapse::agent::Builder& builder, QWidget* parent)
+: QWidget(parent), _texts{texts}, _builder{builder}, _open{std::move(open)}
 {
     QVBoxLayout* page = new QVBoxLayout(this);
     QHBoxLayout* open_row = nullptr;
@@ -101,6 +104,7 @@ void xsynapse::gui::LinksPanel::fill_(void)
             if (one->vault().name() == this->_vault) index = one.get();
     const std::optional<xsynapse::index::NoteInfo> info = index != nullptr ? index->note(this->_path) : std::nullopt;
     if (!info) {
+        this->_builder.drop("around");
         this->_around->setGraph({});
         return;
     }
@@ -121,12 +125,22 @@ void xsynapse::gui::LinksPanel::fill_(void)
     } catch (const utils::exception::IException& e) {
         this->_preview->setPlainText(QString::fromStdString(e.info()));
     }
+    this->around_();
+}
+
+void xsynapse::gui::LinksPanel::around_(void)
+{
     xsynapse::graph::View view;
+
     view.vault = this->_vault;
     view.center = xsynapse::graph::key_of(this->_vault, this->_path);
     view.depth = static_cast<unsigned>(this->_depth->value());
-    this->_around->setGraph(xsynapse::graph::build_graph(*this->_indexes, view));
-    this->_around->select(view.center);
+    this->_builder.ask("around", [this, view](const xsynapse::index::Indexes& indexes) -> xsynapse::agent::Show {
+        return [this, center = view.center, graph = xsynapse::graph::build_graph(indexes, view)](void) {
+            this->_around->setGraph(graph);
+            this->_around->select(center);
+        };
+    });
 }
 
 void xsynapse::gui::LinksPanel::show(const std::string& vault, const std::string& path)

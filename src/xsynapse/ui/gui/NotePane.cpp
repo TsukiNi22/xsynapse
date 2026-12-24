@@ -29,6 +29,7 @@ File Description:
 #include <QVBoxLayout>
 #include <QScrollBar>
 #include <QSplitter>
+#include <algorithm>
 #include <QUrl>
 
 xsynapse::gui::NotePane::NotePane(const x::design::Texts& texts, xsynapse::gui::IndexOf indexOf, QWidget* parent)

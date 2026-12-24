@@ -22,7 +22,6 @@ File Description:
 #include "xsynapse/core/settings/Settings.hpp"
 #include "xsynapse/core/agent/Refresher.hpp"
 #include "xsynapse/core/meaning/meaning.hpp"
-#include "xsynapse/core/edit/operations.hpp"
 #include "xsynapse/core/sync/sync.hpp"
 #include "xsynapse/ui/tty/Screen.hpp"
 #include "xsynapse/ui/tty/run.hpp"
@@ -146,28 +145,29 @@ int xsynapse::tty::run(const xsynapse::vault::Places& places, const std::string&
     xsynapse::tty::Screen screen(service, {.name = settings.author},
         theme_of(settings.theme, capabilities), capabilities.unicode);
 
-    if (!note.empty()) {
-        for (const std::unique_ptr<xsynapse::index::Index>& index: service.indexes())
-            (void)index->refresh(); // the note asked may be new
-        screen.reload();
-        const xsynapse::edit::Found found = xsynapse::edit::locate(service.indexes(), note);
-        screen.open(found.index->vault().name(), found.path);
-    }
+    // Not known yet: it may be new, shown once the disk is read
+    std::string wanted = note;
+    if (!wanted.empty() && screen.reach(wanted)) wanted.clear();
 
     unsigned ticks = 0;
     refresher.ask();
     while (!screen.done()) {
         // A new loop after the editor: the whole frame is written again
         x::term::Loop loop(*terminal, capabilities);
-        loop.every(TICK, [&screen, &service, &refresher, &scanned, &ticks]() {
+        loop.every(TICK, [&screen, &service, &refresher, &scanned, &ticks, &wanted]() {
             ++ticks;
             (void)screen.poll(std::chrono::steady_clock::now());
             if (ticks % RELOAD_EVERY == 0) refresher.ask();
             // Also between two scans: a first indexing shows as it goes
-            if (scanned.exchange(false) || ticks % RELOAD_EVERY == 0) {
+            const bool read = scanned.exchange(false);
+            if (read || ticks % RELOAD_EVERY == 0) {
                 const std::string error = refresher.takeError();
                 if (!error.empty()) screen.report(error, x::term::Tone::Warn);
                 screen.reload();
+            }
+            if (read && !wanted.empty()) {
+                if (!screen.reach(wanted)) screen.report("no note " + wanted, x::term::Tone::Warn);
+                wanted.clear();
             }
             if (ticks % COMMIT_EVERY != 0) return;
             for (const xsynapse::vault::Vault& vault: service.library().openAll()) {
