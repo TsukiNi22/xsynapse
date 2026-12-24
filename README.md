@@ -113,7 +113,8 @@ Run `xsynapse-windows-x64-setup.exe`, or unzip `xsynapse-windows-x64.zip` anywhe
 > [!WARNING]
 > The setup is not signed. SmartScreen warns: `More info`, then `Run anyway`.
 
-- The setup does not change `PATH`: call `xsynapse.exe` from its folder.
+- The setup adds its folder to `PATH`: new terminals find `xsynapse`.
+- It refuses a folder holding other files.
 - Uninstalling keeps your vaults and settings.
 
 | Windows limit | What happens |

@@ -15,6 +15,7 @@
 - Graph, folder tree and note named at start read off the interface thread.
 - The commands and MCP tools xcluster calls, in `docs/dev/XCLUSTER.md`.
 - Windows setup and portable zip, with the licences of the shipped DLLs.
+- The setup adds its folder to `PATH` and refuses a folder holding other files.
 - Icon and version details on the Windows program, UTF-8 console.
 - CI job installing, running and uninstalling the setup on Windows before a release.
 - A note named after a Windows device (`con`, `nul`...) gets a safe file name.
