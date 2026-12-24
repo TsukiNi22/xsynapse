@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.0]
+
+### Added
+
+- The terminal interface (`xsynapse tty`): tree, note, links, neighbour graph, search and editing.
+- Packages (RPM, DEB, Arch, Windows zip), desktop entry, icon, shell completions and `setup.sh`.
+- CI workflows: lint, unit tests, packages, release, documentation, Android application.
+- Technical documentation and project graph in `docs/`.
+- A test that measures what an answer costs an agent.
+
 ## [0.7.0]
 
 ### Added
