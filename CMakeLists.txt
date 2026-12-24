@@ -265,6 +265,8 @@ x_build_types(${TARGET})
 if(WIN32)
     # Qt is in DLLs, shipped with the program: a static winpthread here would be a second copy of theirs
     target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++)
+    # Video memory of the cards, told by Windows itself
+    target_link_libraries(${TARGET}_core PUBLIC dxgi)
 endif()
 
 # =========================

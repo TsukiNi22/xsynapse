@@ -119,7 +119,6 @@ Run `xsynapse-windows-x64-setup.exe`, or unzip `xsynapse-windows-x64.zip` anywhe
 | Windows limit | What happens |
 | ------------- | ------------ |
 | AI client installed as a script (npm) | `setup agents` prints the command to run |
-| Video memory of AMD and Intel cards | not read, the small model is proposed |
 | Shell completions | not provided |
 | `git`, Ollama, tunnel programs | installed by you, found in `PATH` |
 
