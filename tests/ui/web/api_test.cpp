@@ -106,7 +106,7 @@ TEST(Api, ChangesFollowTheLevel)
     EXPECT_EQ(page.ask("POST", "/api/new", "", OWNER, made.dump()).status, 200);
     EXPECT_EQ(page.ask("GET", "/api/devices", "", GUEST).status, 403);
     EXPECT_EQ(page.ask("POST", "/api/delete", "", OWNER, note.dump()).status, 200);
-    EXPECT_NE(page.ask("GET", "/api/trash", "vault=work", OWNER).body.find("Shown"), std::string::npos);
+    EXPECT_NE(page.ask("GET", "/api/trash", "vault=work", OWNER).body.find(page.open), std::string::npos);
 }
 
 TEST(Api, BadRequestsAreAnswered)
