@@ -33,6 +33,7 @@ File Description:
     #include <string_view>                      // std::string_view
     #include <istream>                          // std::istream
     #include <ostream>                          // std::ostream
+    #include <utility>                          // std::pair
     #include <string>                           // std::string
     #include <vector>                           // std::vector
 
@@ -69,6 +70,10 @@ _nodiscard bool confirm(xsynapse::cli::Context& context, std::string_view questi
 // The word `index` after the command. Throws InvalidArgument: missing, `what` names it
 _nodiscard const std::string& target(const xsynapse::cli::Context& context, const std::size_t index, std::string_view what);
 _nodiscard std::string joined(const std::vector<std::string>& words, const std::size_t from, const char between);
+// Throws InvalidArgument: no level of this name
+_nodiscard xsynapse::access::Level level_named(const std::string& name);
+// "vault" or "vault/folder", the folder "" when there is none
+_nodiscard std::pair<std::string, std::string> vault_folder(std::string_view in);
 
 // The model server of the settings given to the service, why not told in the output
 void use_vectors(xsynapse::cli::Context& context, xsynapse::agent::Service& service, std::ostream& warnings);
@@ -105,6 +110,7 @@ int mcp_command(xsynapse::cli::Context& context);
 int serve_command(xsynapse::cli::Context& context);  // this computer only
 int share_command(xsynapse::cli::Context& context);  // opened to paired devices
 int device_command(xsynapse::cli::Context& context); // devices, keys and ceilings
+int rights_command(xsynapse::cli::Context& context);
 
 /* interfaces */
 int gui_command(xsynapse::cli::Context& context); // throws InvalidArgument: built without the window

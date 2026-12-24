@@ -61,10 +61,17 @@ enum class Way {
     //----------------------------------------------------------------//
     /* STRUCT */
 
+// What is held on one vault
+struct Share {
+    xsynapse::access::Level level = xsynapse::access::Level::None;
+    std::vector<std::string> folders; // with their sub folders, empty: all
+};
+
 struct Grant {
     xsynapse::access::Level level = xsynapse::access::Level::None;
     std::vector<std::string> vaults;  // names, empty: all
     std::vector<std::string> folders; // with their sub folders, empty: all
+    std::map<std::string, xsynapse::access::Share> perVault{}; // by vault slug, wins over the three above
 };
 
 // A remote agent: only the hash of its key is kept
@@ -82,7 +89,16 @@ _nodiscard std::optional<xsynapse::access::Level> level_from(std::string_view na
 _nodiscard std::string_view way_name(const xsynapse::access::Way way);
 _nodiscard std::optional<xsynapse::access::Way> way_from(std::string_view name);
 
-_nodiscard bool covers_vault(const xsynapse::access::Grant& grant, std::string_view vault);
+_nodiscard xsynapse::access::Share share_of(const xsynapse::access::Grant& grant, std::string_view vault);
+// The least and the most held on any vault: what concerns the computer needs it everywhere
+_nodiscard xsynapse::access::Level lowest_level(const xsynapse::access::Grant& grant);
+_nodiscard xsynapse::access::Level highest_level(const xsynapse::access::Grant& grant);
+
+// The grant held to one vault, and to one of its folders ("": all of them). Nothing when it holds no right there
+_nodiscard std::optional<xsynapse::access::Grant> narrowed(const xsynapse::access::Grant& grant, std::string_view vault,
+    std::string_view folder);
+
+_nodiscard inline bool covers_vault(const xsynapse::access::Grant& grant, std::string_view vault) {return xsynapse::access::share_of(grant, vault).level != xsynapse::access::Level::None;};
 // `folder`: of a note in the vault, "" for its root
 _nodiscard bool allows(const xsynapse::access::Grant& grant, const xsynapse::access::Level needed,
     std::string_view vault, std::string_view folder);
@@ -108,6 +124,10 @@ class Rights {
 
         void load(void); // no file: the defaults. Throws Parser
         void save(void) const;
+
+        // The agent leaves the default on this vault, or comes back to it (false: it followed it already)
+        void setAgentShare(std::string_view vault, const xsynapse::access::Share& share);
+        bool resetAgentShare(std::string_view vault);
 
         _nodiscard xsynapse::access::Level ceiling(const xsynapse::access::Way way) const; // default: edit, local: admin
 

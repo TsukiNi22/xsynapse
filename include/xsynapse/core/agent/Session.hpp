@@ -26,6 +26,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>  // _nodiscard
     #include <string_view>      // std::string_view
+    #include <functional>       // std::less
     #include <string>           // std::string
     #include <map>              // std::map
 

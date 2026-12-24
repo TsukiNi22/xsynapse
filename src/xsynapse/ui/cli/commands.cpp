@@ -23,6 +23,7 @@ File Description:
 #include "xsynapse/core/access/rights.hpp"
 #include "xsynapse/ui/cli/commands.hpp"
 #include "xsynapse/core/version.hpp"
+#include <functional>
 #include <map>
 
 using Command = int (*)(xsynapse::cli::Context&);
@@ -41,6 +42,7 @@ int xsynapse::cli::run(xsynapse::cli::Context& context)
         {"doctor", xsynapse::cli::doctor_command}, {"mcp", xsynapse::cli::mcp_command},
         {"gui", xsynapse::cli::gui_command}, {"tty", xsynapse::cli::tty_command}, {"serve", xsynapse::cli::serve_command},
         {"share", xsynapse::cli::share_command}, {"device", xsynapse::cli::device_command},
+        {"rights", xsynapse::cli::rights_command},
     };
     const xsynapse::cli::Arguments& arguments = context.arguments;
 
@@ -81,12 +83,32 @@ xsynapse::agent::Actor xsynapse::cli::actor_of(const xsynapse::cli::Context& con
 void xsynapse::cli::require(const xsynapse::agent::Actor& actor, const xsynapse::access::Level needed,
     std::string_view vault, std::string_view folder)
 {
-    // Without a vault the action is about the computer: the level alone decides
-    const bool allowed = vault.empty() ? actor.grant.level >= needed : xsynapse::access::allows(actor.grant, needed, vault, folder);
+    // Without a vault the action is about the computer: the level has to hold on every vault
+    const bool allowed = vault.empty()
+        ? xsynapse::access::lowest_level(actor.grant) >= needed
+        : xsynapse::access::allows(actor.grant, needed, vault, folder);
 
     if (!allowed)
         throw utils::exception::ErrorException(utils::exception::InternalCode::UnauthorizedCall,
             "not allowed for " + actor.name + ": needs the right to " + std::string(xsynapse::access::level_name(needed)));
+}
+
+xsynapse::access::Level xsynapse::cli::level_named(const std::string& name)
+{
+    const std::optional<xsynapse::access::Level> level = xsynapse::access::level_from(name);
+
+    if (!level)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument,
+            "unknown level: " + name + " (none, read, add, edit, admin)");
+    return *level;
+}
+
+std::pair<std::string, std::string> xsynapse::cli::vault_folder(std::string_view in)
+{
+    const std::size_t slash = in.find('/');
+
+    if (slash == std::string_view::npos) return {std::string(in), ""};
+    return {std::string(in.substr(0, slash)), std::string(in.substr(slash + 1))};
 }
 
 bool xsynapse::cli::confirm(xsynapse::cli::Context& context, std::string_view question)

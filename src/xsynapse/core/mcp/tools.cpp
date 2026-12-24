@@ -24,6 +24,9 @@ File Description:
 #include <x/app/settings/access.hpp>
 #include <x/mcp/schema.hpp>
 #include <algorithm>
+#include <exception>
+#include <cstdint>
+#include <string>
 
 static constexpr std::int64_t MOST_HITS = 30;
 
@@ -33,6 +36,8 @@ static x::mcp::ToolResult answer(xsynapse::mcp::Client& client, const std::funct
     const std::lock_guard<std::mutex> lock(client.lock);
 
     try {
+        // A right taken back stops at once, without restarting the server
+        if (client.rights) client.actor.grant = client.rights();
         return x::mcp::ToolResult::text(operation());
     } catch (const utils::exception::IException& error) {
         return x::mcp::ToolResult::failure(error.info());
@@ -178,8 +183,10 @@ x::mcp::Policy xsynapse::mcp::policy_of(const xsynapse::access::Grant& grant)
 {
     x::mcp::Policy policy;
 
-    policy.granted = grant.level >= xsynapse::access::Level::Add ? x::mcp::Level::Write : x::mcp::Level::Read;
+    const xsynapse::access::Level level = xsynapse::access::highest_level(grant);
+
+    policy.granted = level >= xsynapse::access::Level::Add ? x::mcp::Level::Write : x::mcp::Level::Read;
     // Nothing at all: no tool is offered
-    if (grant.level == xsynapse::access::Level::None) policy.denied = {"find", "read", "write", "links", "list"};
+    if (level == xsynapse::access::Level::None) policy.denied = {"find", "read", "write", "links", "list"};
     return policy;
 }

@@ -29,6 +29,7 @@ File Description:
     #include "../agent/Session.hpp"   // xsynapse::agent::Session
     #include <x/mcp/Registry.hpp>     // x::mcp::Registry, Policy
     #include <x/mcp/Server.hpp>       // x::mcp::ServerInfo
+    #include <functional>             // std::function
     #include <mutex>                  // std::mutex
 
     //----------------------------------------------------------------//
@@ -42,6 +43,7 @@ struct Client {
     xsynapse::agent::Actor actor;
     xsynapse::agent::Session session{};
     std::mutex lock{}; // one call at a time on the vaults
+    std::function<xsynapse::access::Grant(void)> rights{}; // set: what the actor holds now, asked before each call
 };
 
     //----------------------------------------------------------------//

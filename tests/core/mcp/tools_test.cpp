@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/core/mcp/tools.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
+#include <string>
 
 using xsynapse::access::Level;
 
@@ -73,4 +74,21 @@ TEST(Tools, WriteThenFind)
     EXPECT_FALSE(found.failed);
     EXPECT_NE(found.content.dump().find("Build > rule"), std::string::npos) << found.content.dump();
     EXPECT_TRUE(call(registry, policy, "read", {{"refs", "zzzz"}}).failed);
+}
+
+TEST(Tools, ARightTakenBackStopsAtOnce)
+{
+    xsynapse::test::World world;
+    xsynapse::agent::Service service(world.library());
+    xsynapse::access::Grant held{Level::Read, {}, {}};
+    xsynapse::mcp::Client client{.service = service, .actor = {"claude", held}};
+    x::mcp::Registry registry;
+
+    (void)world.note("", "Build", "signal: shown");
+    client.rights = [&held]() {return held;};
+    xsynapse::mcp::add_tools(registry, client);
+    const x::mcp::Policy policy = xsynapse::mcp::policy_of(held);
+    EXPECT_FALSE(call(registry, policy, "read", {{"refs", "Build"}}).failed);
+    held = {};
+    EXPECT_TRUE(call(registry, policy, "read", {{"refs", "Build"}}).failed);
 }

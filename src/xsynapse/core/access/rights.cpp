@@ -62,14 +62,6 @@ std::optional<xsynapse::access::Way> xsynapse::access::way_from(std::string_view
     return static_cast<xsynapse::access::Way>(it - WAY_NAMES.begin());
 }
 
-bool xsynapse::access::covers_vault(const xsynapse::access::Grant& grant, std::string_view vault)
-{
-    if (grant.vaults.empty()) return true;
-    const std::string wanted = xsynapse::note::slug(vault);
-
-    return std::ranges::any_of(grant.vaults, [&](const std::string& name) {return xsynapse::note::slug(name) == wanted;});
-}
-
 // `folder` is `scope` or below it
 static bool within(std::string_view folder, std::string_view scope)
 {
@@ -77,17 +69,69 @@ static bool within(std::string_view folder, std::string_view scope)
     return folder.size() == scope.size() || folder[scope.size()] == '/';
 }
 
+xsynapse::access::Share xsynapse::access::share_of(const xsynapse::access::Grant& grant, std::string_view vault)
+{
+    const std::string wanted = xsynapse::note::slug(vault);
+    const auto it = grant.perVault.find(wanted);
+
+    if (it != grant.perVault.end()) return it->second;
+    if (!grant.vaults.empty()
+        && std::ranges::none_of(grant.vaults, [&](const std::string& name) {return xsynapse::note::slug(name) == wanted;}))
+        return {};
+    return {.level = grant.level, .folders = grant.folders};
+}
+
+xsynapse::access::Level xsynapse::access::lowest_level(const xsynapse::access::Grant& grant)
+{
+    xsynapse::access::Level level = grant.level;
+
+    for (const auto &[_, share]: grant.perVault)
+        level = std::min(level, share.level);
+    return level;
+}
+
+xsynapse::access::Level xsynapse::access::highest_level(const xsynapse::access::Grant& grant)
+{
+    xsynapse::access::Level level = grant.level;
+
+    for (const auto &[_, share]: grant.perVault)
+        level = std::max(level, share.level);
+    return level;
+}
+
+std::optional<xsynapse::access::Grant> xsynapse::access::narrowed(const xsynapse::access::Grant& grant, std::string_view vault,
+    std::string_view folder)
+{
+    xsynapse::access::Share share = xsynapse::access::share_of(grant, vault);
+
+    if (share.level == xsynapse::access::Level::None) return std::nullopt;
+    if (!folder.empty()) {
+        const bool inside = share.folders.empty()
+            || std::ranges::any_of(share.folders, [&](const std::string& scope) {return within(folder, scope);});
+
+        // Asked for more than what is shared: only the shared folders below the one asked stay
+        if (inside) share.folders = {std::string(folder)};
+        else std::erase_if(share.folders, [&](const std::string& scope) {return !within(scope, folder);});
+        if (share.folders.empty()) return std::nullopt;
+    }
+    return xsynapse::access::Grant{.level = share.level, .vaults = {std::string(vault)}, .folders = share.folders};
+}
+
 bool xsynapse::access::allows(const xsynapse::access::Grant& grant, const xsynapse::access::Level needed,
     std::string_view vault, std::string_view folder)
 {
-    if (grant.level < needed || !xsynapse::access::covers_vault(grant, vault)) return false;
-    if (grant.folders.empty()) return true;
-    return std::ranges::any_of(grant.folders, [&](const std::string& scope) {return within(folder, scope);});
+    const xsynapse::access::Share share = xsynapse::access::share_of(grant, vault);
+
+    if (share.level == xsynapse::access::Level::None || share.level < needed) return false;
+    if (share.folders.empty()) return true;
+    return std::ranges::any_of(share.folders, [&](const std::string& scope) {return within(folder, scope);});
 }
 
 xsynapse::access::Grant xsynapse::access::lower(xsynapse::access::Grant grant, const xsynapse::access::Level ceiling)
 {
     grant.level = std::min(grant.level, ceiling);
+    for (auto &[_, share]: grant.perVault)
+        share.level = std::min(share.level, ceiling);
     return grant;
 }
 
@@ -102,18 +146,30 @@ static std::vector<std::string> texts_of(const x::app::Value& object, const char
 }
 
 // An unreadable level grants nothing
+static xsynapse::access::Level level_of(const x::app::Value& value)
+{
+    return xsynapse::access::level_from(x::app::string_member(value, "level")).value_or(xsynapse::access::Level::None);
+}
+
 static xsynapse::access::Grant grant_of(const x::app::Value& value)
 {
-    return {
-        .level = xsynapse::access::level_from(x::app::string_member(value, "level")).value_or(xsynapse::access::Level::None),
-        .vaults = texts_of(value, "vaults"),
-        .folders = texts_of(value, "folders"),
-    };
+    xsynapse::access::Grant grant{.level = level_of(value), .vaults = texts_of(value, "vaults"), .folders = texts_of(value, "folders")};
+
+    if (!value.is_object() || !value.contains("perVault") || !value.at("perVault").is_object()) return grant;
+    for (const auto &[vault, share]: value.at("perVault").items())
+        grant.perVault[xsynapse::note::slug(vault)] = {.level = level_of(share), .folders = texts_of(share, "folders")};
+    return grant;
 }
 
 static x::app::Value value_of(const xsynapse::access::Grant& grant)
 {
-    return {{"level", std::string(xsynapse::access::level_name(grant.level))}, {"vaults", grant.vaults}, {"folders", grant.folders}};
+    x::app::Value value = {
+        {"level", std::string(xsynapse::access::level_name(grant.level))}, {"vaults", grant.vaults}, {"folders", grant.folders},
+    };
+
+    for (const auto &[vault, share]: grant.perVault)
+        value["perVault"][vault] = {{"level", std::string(xsynapse::access::level_name(share.level))}, {"folders", share.folders}};
+    return value;
 }
 
 void xsynapse::access::Rights::load(void)
@@ -166,6 +222,18 @@ void xsynapse::access::Rights::save(void) const
     document.set("devices", devices);
     document.set("keys", keys);
     document.save();
+}
+
+// xstyle: ignore-next CPP-SINGLE-STATEMENT (the header would need the note one)
+void xsynapse::access::Rights::setAgentShare(std::string_view vault, const xsynapse::access::Share& share)
+{
+    this->_agent.perVault[xsynapse::note::slug(vault)] = share;
+}
+
+// xstyle: ignore-next CPP-SINGLE-STATEMENT (the header would need the note one)
+bool xsynapse::access::Rights::resetAgentShare(std::string_view vault)
+{
+    return this->_agent.perVault.erase(xsynapse::note::slug(vault)) != 0;
 }
 
 xsynapse::access::Level xsynapse::access::Rights::ceiling(const xsynapse::access::Way way) const

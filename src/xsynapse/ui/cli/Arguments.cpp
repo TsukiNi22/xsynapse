@@ -24,6 +24,7 @@ File Description:
 #include "xsynapse/ui/cli/Arguments.hpp"
 #include <x/app/cli/completion.hpp>
 #include <algorithm>
+#include <optional>
 #include <array>
 
 // Flags followed by a value: their value is never a word of the command
@@ -54,13 +55,16 @@ static const char* const DESCRIPTION =
     "  xsynapse index [rebuild]\n"
     "  xsynapse settings [key [value]]\n"
     "  xsynapse setup [agents|remove] [agent...]  declare xsynapse in the AI agents of this computer\n"
-    "  xsynapse setup vectors [small|gpu|off]    search by meaning with a local model\n"
-    "  xsynapse mcp [--as <name>]        MCP server on stdio\n"
+    "  xsynapse setup vectors [small|gpu|tiny|off] search by meaning with a local model\n"
+    "  xsynapse mcp [--as <name>] [--in <vault[/folder]>]\n"
+    "                                    MCP server on stdio, bound to one vault with --in\n"
     "  xsynapse gui [note]               the window (--gui): notes, links, graph in 2D and 3D\n"
     "  xsynapse tty [note]               the terminal interface (--tty): tree, note, links, graph\n"
     "  xsynapse serve                    the web interface on this computer (--web, -p)\n"
     "  xsynapse share <way> [host]       to paired devices: lan, tailscale, upnp, bore, cloudflared, ngrok, manual\n"
     "  xsynapse device [list|add <name> [level]|revoke <name>|rights <name> <level>|ceiling <way> <level>]\n"
+    "  xsynapse rights [list|grant <vault> <level> [folder...]|revoke <vault>|reset <vault>|default <level>]\n"
+    "                                    what the agents of this computer may do\n"
     "  xsynapse doctor                   what is there and what is missing\n"
     "  xsynapse completion <bash|zsh|fish>";
 
@@ -151,7 +155,8 @@ std::string xsynapse::cli::completion_text(std::string_view shell)
     const std::optional<x::app::Shell> named = x::app::shell_named(shell);
     const std::vector<std::string> commands = {
         "find", "read", "write", "links", "list", "vault", "history", "trash", "delete", "rename", "move",
-        "index", "import", "export", "sync", "settings", "setup", "mcp", "gui", "tty", "serve", "share", "device", "doctor", "completion",
+        "index", "import", "export", "sync", "settings", "setup", "mcp", "gui", "tty", "serve", "share", "device", "rights", "doctor",
+        "completion",
     };
 
     if (!named)

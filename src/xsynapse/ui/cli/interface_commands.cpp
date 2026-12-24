@@ -19,6 +19,7 @@ File Description:
 
 #define _Exception
 #include <utils/utils.hpp>
+#include "xsynapse/platform/terminal.hpp"
 #include "xsynapse/ui/cli/commands.hpp"
 #include "xsynapse/ui/tty/run.hpp"
 #include <iostream>
@@ -34,6 +35,7 @@ int xsynapse::cli::gui_command(xsynapse::cli::Context& context)
         const std::string& command = context.arguments.command;
         const std::string note = command == "gui" || command.empty() ? xsynapse::cli::joined(targets, 0, ' ') : command;
 
+        xsynapse::platform::release_own_console();
         return xsynapse::gui::run(context.program, context.places, note);
     #else
         (void)context;

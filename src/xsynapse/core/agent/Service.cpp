@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/core/agent/Service.hpp"
 #include "xsynapse/core/note/Note.hpp"
 #include <algorithm>
+#include <optional>
 
 void xsynapse::agent::Service::sync(void)
 {

@@ -24,7 +24,9 @@ File Description:
 #include "xsynapse/core/meaning/meaning.hpp"
 #include "xsynapse/core/note/dates.hpp"
 #include "xsynapse/ui/cli/commands.hpp"
+#include <nlohmann/json.hpp>
 #include <algorithm>
+#include <optional>
 #include <limits>
 
 static void invalid(const std::string& reason)
@@ -43,6 +45,18 @@ static xsynapse::edit::Found found_note(xsynapse::cli::Context& context, xsynaps
     xsynapse::cli::require(xsynapse::cli::actor_of(context), needed, found.index->vault().name(),
         xsynapse::agent::folder_of(found.path));
     return found;
+}
+
+static void list_vaults_json(xsynapse::cli::Context& context, const xsynapse::vault::Library& library)
+{
+    const std::string preferred = library.defaultName();
+    nlohmann::json vaults = nlohmann::json::array();
+
+    for (const xsynapse::vault::Entry& entry: library.entries()) {
+        vaults.push_back({{"name", entry.name}, {"path", xsynapse::vault::utf8(entry.root)},
+            {"default", entry.name == preferred}, {"missing", !xsynapse::vault::is_vault(entry.root)}});
+    }
+    context.output << nlohmann::json({{"vaults", vaults}}).dump(2) << '\n';
 }
 
 static void list_vaults(xsynapse::cli::Context& context, const xsynapse::vault::Library& library)
@@ -109,7 +123,8 @@ int xsynapse::cli::vault_command(xsynapse::cli::Context& context)
     const std::string action = context.arguments.targets.empty() ? "list" : context.arguments.targets.front();
 
     xsynapse::cli::require(xsynapse::cli::actor_of(context), xsynapse::access::Level::Admin);
-    if (action == "list") list_vaults(context, library);
+    if (action == "list" && context.arguments.common.json) list_vaults_json(context, library);
+    else if (action == "list") list_vaults(context, library);
     else if (action == "add" || action == "create") add_vault(context, library);
     else if (action == "default") library.setDefault(xsynapse::cli::target(context, 1, "name"));
     else if (action == "forget") library.forget(xsynapse::cli::target(context, 1, "name"));
