@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.0]
+
+### Added
+
+- The Android application: the pages of the computer's vault on the shell of libx, paired by QR code. No note is kept on the phone.
+
 ## [0.6.0]
 
 ### Added
