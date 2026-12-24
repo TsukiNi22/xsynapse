@@ -102,12 +102,14 @@ set(SRC_CORE
     src/xsynapse/core/graph/Camera.cpp
     src/xsynapse/core/graph/graph.cpp
     src/xsynapse/core/graph/Layout.cpp
+    src/xsynapse/core/graph/Solver.cpp
 
     # Agents
     src/xsynapse/core/access/rights.cpp
     src/xsynapse/core/agent/draft.cpp
     src/xsynapse/core/agent/reading.cpp
     src/xsynapse/core/agent/render.cpp
+    src/xsynapse/core/agent/Seeker.cpp
     src/xsynapse/core/agent/Service.cpp
     src/xsynapse/core/agent/Session.cpp
     src/xsynapse/core/agent/writing.cpp
@@ -169,6 +171,7 @@ set(SRC_FRONT
     src/xsynapse/ui/web/pages.cpp
     src/xsynapse/ui/web/payload.cpp
     src/xsynapse/ui/web/RemoteAgents.cpp
+    src/xsynapse/ui/web/Searches.cpp
     src/xsynapse/ui/web/serve.cpp
     src/xsynapse/ui/web/Site.cpp
 )

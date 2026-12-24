@@ -101,11 +101,11 @@ xsynapse::search::Ranker xsynapse::meaning::ranker(std::shared_ptr<xsynapse::mea
 }
 
 std::shared_ptr<xsynapse::meaning::IEmbedder> xsynapse::meaning::embedder_of(const xsynapse::settings::Vectors& settings,
-    const std::filesystem::path& cache)
+    const std::filesystem::path& cache, std::function<bool(void)> cancelled)
 {
     if (!settings.enabled || settings.model.empty()) return nullptr;
     if (!settings.remote && !xsynapse::meaning::is_local(settings.url))
         throw utils::exception::ErrorException(utils::exception::InternalCode::UnauthorizedCall,
             "the text of the notes would be sent to " + settings.url + ": agree with `xsynapse settings vectors.remote true`");
-    return std::make_shared<xsynapse::meaning::HttpEmbedder>(settings, xsynapse::meaning::curl_post(cache));
+    return std::make_shared<xsynapse::meaning::HttpEmbedder>(settings, xsynapse::meaning::curl_post(cache, std::move(cancelled)));
 }

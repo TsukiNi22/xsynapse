@@ -25,7 +25,7 @@ File Description:
 
     #define _Attribute
     #include <utils/utils.hpp>                 // _nodiscard
-    #include "../../core/agent/Service.hpp"    // xsynapse::agent::Service, Actor
+    #include "../../core/agent/Seeker.hpp"     // xsynapse::agent::Seeker, Actor
     #include <x/term/tui/widget/TextField.hpp> // x::term::TextField
     #include <x/term/tui/theme/Theme.hpp>      // x::term::Theme
     #include <x/term/tui/widget/List.hpp>      // x::term::List
@@ -53,13 +53,14 @@ class Finder {
         std::string _message; // why there is nothing
         std::size_t _mode = 0;
         std::optional<Clock::time_point> _typed; // a search is due
+        bool _waiting = false;                   // asked, not answered yet
 
     public:
         // ---------- Pre-Function -------- //
         // nullopt: still open. `closed` set when the box is to be shut
         _nodiscard std::optional<xsynapse::search::Hit> handle(const x::term::Event& event, bool& closed);
-        // Searches when due; true: something new to draw
-        bool refresh(xsynapse::agent::Service& service, const xsynapse::agent::Actor& actor, const Clock::time_point now);
+        // Asks when due, takes the answer when it is there; true: something new to draw
+        bool refresh(xsynapse::agent::Seeker& seeker, const xsynapse::agent::Actor& actor, const Clock::time_point now);
         x::term::Point draw(x::term::Grid& grid, const x::term::Theme& theme); // returns the cursor
         // ------------ Function ---------- //
         /* getter */

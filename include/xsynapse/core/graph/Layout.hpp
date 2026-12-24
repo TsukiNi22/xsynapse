@@ -41,6 +41,12 @@ struct Point {
 };
 
     //----------------------------------------------------------------//
+    /* PROTOTYPE */
+
+// Farthest point from the middle
+_nodiscard double radius_of(const std::vector<xsynapse::graph::Point>& positions);
+
+    //----------------------------------------------------------------//
     /* CLASS */
 
 /*
@@ -70,13 +76,13 @@ class Layout {
         bool step(void); // false once settled, nothing moves then
         void run(const std::size_t most); // until settled
         void pin(const std::size_t node, const xsynapse::graph::Point& at); // held there
-        _nodiscard double radius(void) const; // farthest node from the middle
 
         // ------------ Function ---------- //
 
         inline void unpin(const std::size_t node)                   {this->_pinned[node] = false;};
         inline void place(const std::size_t node, const xsynapse::graph::Point& at)        {this->_positions[node] = at;};
         inline void reheat(const double heat = 0.5)                 {this->_heat = heat;};
+        _nodiscard inline double radius(void) const                 {return xsynapse::graph::radius_of(this->_positions);};
         _nodiscard inline bool pinned(const std::size_t node) const {return this->_pinned[node];};
         _nodiscard inline bool settled(void) const                  {return this->_heat < 0.01;};
         _nodiscard inline unsigned dimensions(void) const           {return this->_dimensions;};

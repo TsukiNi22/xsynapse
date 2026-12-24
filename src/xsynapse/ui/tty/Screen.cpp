@@ -26,10 +26,11 @@ File Description:
 #include <algorithm>
 
 static constexpr std::size_t MOST_PAST = 64;
+static constexpr std::size_t SETTLE = 300; // steps of the graph around at most
 
 _cold xsynapse::tty::Screen::Screen(xsynapse::agent::Service& service, const xsynapse::agent::Actor& actor,
     const x::term::Theme& theme, const bool unicode)
-: _service{service}, _actor{actor}, _theme{theme}, _unicode{unicode}
+: _service{service}, _actor{actor}, _theme{theme}, _unicode{unicode}, _seeker{service.library().places()}
 {
     this->reload();
 }
@@ -97,9 +98,25 @@ void xsynapse::tty::Screen::around_(void)
             this->_links.push_back({link.path, link.title, true});
     }
     this->_near = {};
-    if (this->_graph)
+    if (this->_graph) {
         this->_near = xsynapse::tty::neighbourhood(this->_service.indexes(), this->_vault, this->_path, this->_depth, this->_unicode);
+        this->_solver.reset(xsynapse::graph::Layout(this->_near.graph, 2));
+        this->_solver.advance(SETTLE);
+    }
     this->_side.resize(this->_graph ? this->_near.tree.size() : this->_links.size());
+}
+
+bool xsynapse::tty::Screen::poll(const xsynapse::tty::Finder::Clock::time_point now)
+{
+    bool fresh = this->_finder && this->_finder->refresh(this->_seeker, this->_actor, now);
+
+    // The graph around may have been dropped since its steps were asked
+    if (this->_solver.update() && this->_solver.positions().size() == this->_near.graph.nodes.size()) {
+        this->_near.positions = this->_solver.positions();
+        this->_near.radius = this->_solver.radius();
+        fresh = true;
+    }
+    return fresh;
 }
 
 void xsynapse::tty::Screen::back_(void)

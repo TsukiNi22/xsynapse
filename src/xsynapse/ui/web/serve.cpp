@@ -32,6 +32,7 @@ File Description:
 #include <x/net/http/Server.hpp>
 #include <web_pack/app_pack.hpp>
 #include <x/net/http/serve.hpp>
+#include <x/app/job/Worker.hpp>
 #include <x/net/loop/Loop.hpp>
 #include <functional>
 #include <iostream>
@@ -53,6 +54,14 @@ static std::vector<std::string> lan_addresses(void)
         addresses.push_back(entry.address.text());
     if (tailnet) addresses.push_back(tailnet->text());
     return addresses;
+}
+
+// The page whose older searches this request replaces, "": not a search of a page
+static std::string search_page(const xsynapse::web::Visitor& visitor, const x::net::Request& request)
+{
+    const std::string page = request.path == "/api/search" ? request.parameter("page").value_or("") : "";
+
+    return page.empty() ? page : visitor.device + "/" + visitor.actor.name + "/" + page;
 }
 
 // The code, and for a way the relay cannot read the link of the Android app with its QR code
@@ -94,6 +103,8 @@ int xsynapse::web::serve(xsynapse::web::Site& site, const xsynapse::web::ServeOp
     x::net::Exposure exposure(loop);
     x::net::ServerOptions options;
     std::set<std::string> shown; // endpoints already written
+    // What reads the vaults runs there, one at a time: the loop goes on serving the others
+    x::app::Worker worker([](const std::string& error) {std::cerr << "request failed: " << error << std::endl;});
 
     assets.add(xsynapse::web::app_pack());
     assets.addLibrary();
@@ -101,15 +112,29 @@ int xsynapse::web::serve(xsynapse::web::Site& site, const xsynapse::web::ServeOp
     options.limits.body = MOST_BODY;
 
     // Routes
-    const std::function<x::net::Response(const x::net::Request&)> api = [&site, &gate](const x::net::Request& request) {
+    const x::net::AsyncHandler api = [&site, &gate, &worker](const x::net::Request& request, x::net::Reply reply) {
         const std::optional<xsynapse::web::Visitor> visitor = gate.visitor(request);
 
-        if (!visitor) return xsynapse::web::failure(403, "not allowed");
-        return xsynapse::web::api_answer(site, gate, *visitor, request);
+        if (!visitor) {
+            reply(xsynapse::web::failure(403, "not allowed"));
+            return;
+        }
+        const std::string page = search_page(*visitor, request);
+        const std::uint64_t number = site.searches().ask(page);
+        worker.post([&site, &gate, visitor = *visitor, request, reply, page, number](void) {
+            if (!site.searches().start(page, number)) {
+                reply(xsynapse::web::failure(409, "replaced by a newer search"));
+                return;
+            }
+            reply(xsynapse::web::api_answer(site, gate, visitor, request));
+            site.searches().done();
+        });
     };
-    server.route("GET", "/api/*", api);
-    server.route("POST", "/api/*", api);
-    server.route("POST", "/mcp", [&agents](const x::net::Request& request) {return agents.answer(request);});
+    server.routeAsync("GET", "/api/*", api);
+    server.routeAsync("POST", "/api/*", api);
+    server.routeAsync("POST", "/mcp", [&agents, &worker](const x::net::Request& request, x::net::Reply reply) {
+        worker.post([&agents, request, reply](void) {reply(agents.answer(request));});
+    });
     if (shared) {
         options.address = "0.0.0.0";
         server.filter([&exposure](const x::net::IpAddress& peer) {return exposure.refusalOf(peer).empty();});
@@ -153,12 +178,16 @@ int xsynapse::web::serve(xsynapse::web::Site& site, const xsynapse::web::ServeOp
         exposure.start({.app = "xsynapse", .mode = *chosen.way, .port = server.port(),
             .publicHost = chosen.publicHost, .data = site.places().data});
     };
-    const std::function<void(void)> tick = [&site, &gate, shared]() {
-        site.tick(std::cerr);
+    const std::function<void(void)> tick = [&site, &gate, &worker, shared]() {
+        worker.post([&site](void) {site.tick(std::cerr);});
         if (shared) (void)gate.code().refresh();
     };
 
+    site.openMeaning(std::cerr);
     x::net::serve_until_signal(loop, server, options, started, tls, tick, std::chrono::seconds(1));
     exposure.stop();
+    // Nobody waits any more: what is queued is dropped, what runs is let finish
+    site.searches().stop();
+    worker.wait();
     return OK;
 }

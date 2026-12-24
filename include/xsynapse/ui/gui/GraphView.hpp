@@ -26,7 +26,8 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>              // _nodiscard
     #include "../../core/graph/Camera.hpp"  // xsynapse::graph::Camera
-    #include "../../core/graph/Layout.hpp"  // xsynapse::graph::Layout
+    #include "../../core/graph/Solver.hpp"  // xsynapse::graph::Solver
+    #include "../../core/graph/Layout.hpp"  // xsynapse::graph::Point
     #include "../../core/graph/graph.hpp"   // xsynapse::graph::Graph
     #include <functional>                   // std::function
     #include <QWidget>                      // QWidget
@@ -52,7 +53,7 @@ class GraphView: public QWidget {
 
         xsynapse::graph::Graph _graph;
         std::vector<std::vector<std::size_t>> _neighbours;
-        xsynapse::graph::Layout _layout;
+        xsynapse::graph::Solver _solver; // computes the places off this thread
         xsynapse::graph::Camera _camera;
         QTimer _timer;              // runs while the graph moves
         QPointF _last;              // of the mouse
@@ -96,7 +97,7 @@ class GraphView: public QWidget {
 
         // ------------ Function ---------- //
 
-        inline void resizeEvent(QResizeEvent*) override {if (this->_fitting) this->_camera.fit(this->_layout.radius(), this->size_());};
+        inline void resizeEvent(QResizeEvent*) override {if (this->_fitting) this->_camera.fit(this->_solver.radius(), this->size_());};
 
     public:
 

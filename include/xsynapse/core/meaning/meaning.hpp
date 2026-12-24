@@ -29,6 +29,7 @@ File Description:
     #include "../search/search.hpp"     // xsynapse::search::Ranker
     #include "../index/Index.hpp"       // xsynapse::index::Index
     #include "IEmbedder.hpp"            // xsynapse::meaning::IEmbedder
+    #include <functional>               // std::function
     #include <filesystem>               // std::filesystem::path
     #include <cstddef>                  // std::size_t
     #include <memory>                   // std::shared_ptr
@@ -47,9 +48,11 @@ std::size_t fill(xsynapse::index::Index& index, xsynapse::meaning::IEmbedder& em
 _nodiscard xsynapse::search::Ranker ranker(std::shared_ptr<xsynapse::meaning::IEmbedder> embedder);
 /*
  * The server of the settings, nullptr when search by meaning is off.
- * Throws UnauthorizedCall: the server is another computer and vectors.remote does not agree to it
+ * Throws UnauthorizedCall: the server is another computer and vectors.remote does not agree to it.
+ * `cancelled`: of curl_post
 */
-_nodiscard std::shared_ptr<xsynapse::meaning::IEmbedder> embedder_of(const xsynapse::settings::Vectors& settings, const std::filesystem::path& cache);
+_nodiscard std::shared_ptr<xsynapse::meaning::IEmbedder> embedder_of(const xsynapse::settings::Vectors& settings,
+    const std::filesystem::path& cache, std::function<bool(void)> cancelled = {});
 
 } // namespace end
 

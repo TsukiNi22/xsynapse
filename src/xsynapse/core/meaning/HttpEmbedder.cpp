@@ -30,6 +30,7 @@ File Description:
 
 static constexpr std::size_t MOST_ANSWER = 16 * 1024 * 1024; // bytes
 static constexpr std::chrono::seconds MOST_WAIT{120}; // a model loading on a small machine
+static constexpr std::chrono::milliseconds POLL{50};  // then `cancelled` is asked again
 
 // Removed whatever happens
 class Passing {
@@ -61,7 +62,28 @@ Passing::Passing(const std::filesystem::path& folder, const char* kind, std::str
     x::app::write_file(this->_file, content);
 }
 
-static std::string post(const std::filesystem::path& folder, const std::string& url, const std::string& body)
+// The answer of curl, waited for by small steps so that it can be given up
+static std::string answer_of(const std::vector<std::string>& arguments, const std::string& url,
+    const std::function<bool(void)>& cancelled)
+{
+    const std::string where = "model server " + url + ": ";
+
+    if (cancelled && cancelled()) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + "cancelled");
+    x::app::Command command("curl", arguments); // killed when this returns before its end
+    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + MOST_WAIT;
+    std::string answer;
+    while (command.read(answer, POLL)) {
+        if (cancelled && cancelled()) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + "cancelled");
+        if (answer.size() > MOST_ANSWER) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + "answer too long");
+        if (std::chrono::steady_clock::now() >= deadline) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + "no answer");
+    }
+    if (command.wait() != 0 || answer.size() > MOST_ANSWER)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + answer.substr(0, 300));
+    return answer;
+}
+
+static std::string post(const std::filesystem::path& folder, const std::string& url, const std::string& body,
+    const std::function<bool(void)>& cancelled)
 {
     const Passing request(folder, "request", body);
     const char* key = std::getenv("XSYNAPSE_VECTORS_KEY");
@@ -74,16 +96,14 @@ static std::string post(const std::filesystem::path& folder, const std::string& 
 
     if (key != nullptr) arguments.insert(arguments.end(), {"--header", "@" + header.file().string()});
     arguments.insert(arguments.end(), {"--url", url});
-    const x::app::CommandResult result = x::app::run_command("curl", arguments, {.timeout = MOST_WAIT, .limit = MOST_ANSWER});
-    if (result.code != 0 || result.truncated)
-        throw utils::exception::ErrorException(utils::exception::InternalCode::Read,
-            "model server " + url + ": " + (result.timedOut ? std::string("no answer") : result.output.substr(0, 300)));
-    return result.output;
+    return answer_of(arguments, url, cancelled);
 }
 
-xsynapse::meaning::Poster xsynapse::meaning::curl_post(const std::filesystem::path& folder)
+xsynapse::meaning::Poster xsynapse::meaning::curl_post(const std::filesystem::path& folder, std::function<bool(void)> cancelled)
 {
-    return [folder](const std::string& url, const std::string& body) {return post(folder, url, body);};
+    return [folder, cancelled = std::move(cancelled)](const std::string& url, const std::string& body) {
+        return post(folder, url, body, cancelled);
+    };
 }
 
 std::string xsynapse::meaning::endpoint(const xsynapse::settings::Vectors& settings)

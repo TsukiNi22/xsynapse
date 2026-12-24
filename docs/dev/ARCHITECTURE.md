@@ -36,6 +36,16 @@ The core never includes an interface. Headers are under `include/xsynapse`, sour
 
 The files are the truth: the index can be deleted at any time (`xsynapse index rebuild`).
 
+## Threads
+
+| Work | Runs on | A newer request |
+| ---- | ------- | --------------- |
+| search of the window and terminal | `agent::Seeker`, its own `Service` | replaces the older, its model request is ended |
+| graph layout of the window and terminal | `graph::Solver` | another graph drops the steps under way |
+| every request of the server that reads vaults | one `x::app::Worker` | `web::Searches` drops the older search of a page |
+
+Indexing what changed on disk and building the graph still run on the thread of the window and terminal.
+
 ## Outside programs
 
 | Program | Used for | Without it |

@@ -37,7 +37,10 @@ void xsynapse::tty::Screen::handle(const x::term::Event& event)
         } else if (this->_finder) {
             bool closed = false;
             const std::optional<xsynapse::search::Hit> hit = this->_finder->handle(event, closed);
-            if (closed) this->_finder.reset();
+            if (closed) {
+                this->_finder.reset();
+                this->_seeker.cancel();
+            }
             if (!hit) return;
             this->show_(hit->vault, hit->path);
             this->select_(hit->vault, hit->path);

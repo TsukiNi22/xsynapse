@@ -22,7 +22,6 @@ File Description:
 #include "xsynapse/core/settings/Settings.hpp"
 #include "xsynapse/core/edit/operations.hpp"
 #include "xsynapse/core/note/references.hpp"
-#include "xsynapse/core/meaning/meaning.hpp"
 #include "xsynapse/core/browse/browse.hpp"
 #include "xsynapse/ui/gui/MainWindow.hpp"
 #include "xsynapse/core/vault/Vault.hpp"
@@ -39,17 +38,22 @@ File Description:
 #include <QPushButton>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
+#include <QMetaObject>
 #define _Exception
 #include <functional>
 #include <QShortcut>
 #include <QSplitter>
 #include <algorithm>
+#include <optional>
 
 static constexpr int WATCH_EVERY = 3000;      // ms
 static constexpr unsigned VAULTS_EVERY = 5;   // ticks: new and forgotten vaults
 static constexpr unsigned COMMIT_EVERY = 10;  // ticks
 
-xsynapse::gui::MainWindow::MainWindow(const xsynapse::vault::Places& places): _places{places}
+xsynapse::gui::MainWindow::MainWindow(const xsynapse::vault::Places& places)
+: _places{places}, _seeker{places, [this](void) {
+    (void)QMetaObject::invokeMethod(this, [this](void) {this->answered_();}, Qt::QueuedConnection);
+}}
 {
     QVBoxLayout* page = new QVBoxLayout(this);
     QSplitter* columns = new QSplitter(Qt::Horizontal, this);
@@ -71,10 +75,8 @@ xsynapse::gui::MainWindow::MainWindow(const xsynapse::vault::Places& places): _p
     columns->setStretchFactor(1, 4);
     columns->setStretchFactor(2, 1);
     columns->setSizes({240, 760, 280});
-    this->_palette = new xsynapse::gui::Palette(this->_texts, [this](const std::string& query, const std::string& mode) {
-        const std::size_t most = xsynapse::settings::load_settings(this->_places.config).hits;
-        return this->_service->search({.name = this->author_()}, {query, mode, "", std::max<std::size_t>(most, 8)});
-    }, open, this);
+    this->_palette = new xsynapse::gui::Palette(this->_texts,
+        [this](const std::string& query, const std::string& mode) {this->ask_(query, mode);}, open, this);
     page->addWidget(this->topBar_());
     page->addWidget(columns, 1);
     this->noteActions_();
@@ -204,12 +206,29 @@ void xsynapse::gui::MainWindow::reload_(void)
 
     service->sync();
     this->_service = std::move(service);
+    this->_seeker.reload(); // its vaults and the model server of the settings
     this->_around->setIndexes(&this->_service->indexes());
     this->_graph->setIndexes(&this->_service->indexes());
     this->views_();
-    // Last: without its model server the search goes on with words
-    const xsynapse::settings::Settings settings = xsynapse::settings::load_settings(this->_places.config);
-    this->_service->setEmbedder(xsynapse::meaning::embedder_of(settings.vectors, this->_places.cache));
+}
+
+void xsynapse::gui::MainWindow::ask_(const std::string& query, const std::string& mode)
+{
+    if (query.empty()) {
+        this->_seeker.cancel();
+        return;
+    }
+    this->guard_([this, &query, &mode]() {
+        const std::size_t most = xsynapse::settings::load_settings(this->_places.config).hits;
+        this->_seeker.ask({.name = this->author_()}, {query, mode, "", std::max<std::size_t>(most, 8)});
+    });
+}
+
+void xsynapse::gui::MainWindow::answered_(void)
+{
+    const std::optional<xsynapse::agent::Answer> answer = this->_seeker.take();
+
+    if (answer) this->_palette->answer(*answer);
 }
 
 void xsynapse::gui::MainWindow::views_(void)

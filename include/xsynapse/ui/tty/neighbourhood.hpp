@@ -54,7 +54,7 @@ struct Neighbourhood {
     //----------------------------------------------------------------//
     /* PROTOTYPE */
 
-// Up to `depth` links away. Empty when the note is unknown
+// Up to `depth` links away, the layout not settled yet. Empty when the note is unknown
 _nodiscard xsynapse::tty::Neighbourhood neighbourhood(const xsynapse::index::Indexes& indexes,
     std::string_view vault, std::string_view path, const unsigned depth, const bool unicode);
 // Links in braille (dots without unicode), then each note with its title; `selected` stands out

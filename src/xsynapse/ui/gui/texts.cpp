@@ -33,6 +33,7 @@ static constexpr std::array TEXTS = {
     Text{"search.hint", "Words, \"exact text\", /regex/, #tag", "Mots, \"texte exact\", /regex/, #tag"},
     Text{"search.mode", "How to search", "Façon de chercher"},
     Text{"search.none", "Nothing found", "Rien trouvé"},
+    Text{"search.running", "Searching…", "Recherche…"},
     Text{"new", "New note", "Nouvelle note"},
     Text{"new.title", "Title of the note", "Titre de la note"},
     Text{"save", "Save", "Enregistrer"},

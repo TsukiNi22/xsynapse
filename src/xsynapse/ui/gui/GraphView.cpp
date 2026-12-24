@@ -63,21 +63,21 @@ void xsynapse::gui::GraphView::setGraph(xsynapse::graph::Graph graph)
 
     for (std::size_t i = 0; i < this->_graph.nodes.size(); ++i)
         before.emplace(xsynapse::graph::key_of(this->_graph.nodes[i].vault, this->_graph.nodes[i].path), i);
-    xsynapse::graph::Layout layout(graph, this->_layout.dimensions());
+    xsynapse::graph::Layout layout(graph, this->_solver.dimensions());
     std::size_t known = 0;
     for (std::size_t i = 0; i < graph.nodes.size(); ++i) {
         const auto it = before.find(xsynapse::graph::key_of(graph.nodes[i].vault, graph.nodes[i].path));
         if (it == before.end()) continue;
         ++known;
-        if (this->_layout.pinned(it->second)) layout.pin(i, this->_layout.positions()[it->second]);
-        else layout.place(i, this->_layout.positions()[it->second]);
+        if (this->_solver.pinned(it->second)) layout.pin(i, this->_solver.positions()[it->second]);
+        else layout.place(i, this->_solver.positions()[it->second]);
     }
     // Mostly the same notes: only settle again
     const bool same = !graph.nodes.empty() && known * 2 > graph.nodes.size();
     if (same) layout.reheat(0.15);
     this->_graph = std::move(graph);
     this->_neighbours = xsynapse::graph::neighbours(this->_graph);
-    this->_layout = std::move(layout);
+    this->_solver.reset(std::move(layout));
     this->_hovered = NONE;
     this->_held = NONE;
     this->_selected = NONE;
@@ -88,8 +88,8 @@ void xsynapse::gui::GraphView::setGraph(xsynapse::graph::Graph graph)
 
 void xsynapse::gui::GraphView::setDimensions(const unsigned dimensions)
 {
-    if (dimensions == this->_layout.dimensions()) return;
-    this->_layout = xsynapse::graph::Layout(this->_graph, dimensions);
+    if (dimensions == this->_solver.dimensions()) return;
+    this->_solver.reset(xsynapse::graph::Layout(this->_graph, dimensions));
     this->_camera.flatten();
     if (dimensions == 3) this->_camera.turn(0.5, -0.35);
     this->fit();
@@ -99,8 +99,8 @@ void xsynapse::gui::GraphView::setDimensions(const unsigned dimensions)
 void xsynapse::gui::GraphView::fit(void)
 {
     // A first approximation at once, the rest follows while it settles
-    this->_fitting = !this->_layout.settled();
-    this->_camera.fit(this->_layout.radius(), this->size_());
+    this->_fitting = !this->_solver.settled();
+    this->_camera.fit(this->_solver.radius(), this->size_());
     this->update();
 }
 
@@ -132,7 +132,7 @@ std::size_t xsynapse::gui::GraphView::nodeAt_(const QPointF& at) const
     double depth = 0;
 
     for (std::size_t i = 0; i < this->_graph.nodes.size(); ++i) {
-        const xsynapse::graph::Screen place = this->_camera.project(this->_layout.positions()[i], this->size_());
+        const xsynapse::graph::Screen place = this->_camera.project(this->_solver.positions()[i], this->size_());
         const double reach = std::max(this->radiusOf_(i) * place.scale, 6.0) + 2.0;
         if (std::hypot(at.x() - place.x, at.y() - place.y) > reach || (found != NONE && place.depth < depth)) continue;
         found = i;
@@ -143,20 +143,21 @@ std::size_t xsynapse::gui::GraphView::nodeAt_(const QPointF& at) const
 
 void xsynapse::gui::GraphView::animate_(void)
 {
-    if (!this->_layout.settled() && !this->_timer.isActive()) this->_timer.start();
+    if (!this->_solver.settled() && !this->_timer.isActive()) this->_timer.start();
     this->update();
 }
 
+// Never waits: shows what the solver has computed and asks for two more steps
 void xsynapse::gui::GraphView::tick_(void)
 {
-    const bool moving = this->_layout.step() && this->_layout.step();
+    const bool moved = this->_solver.update();
 
-    if (this->_fitting) this->_camera.fit(this->_layout.radius(), this->size_());
-    if (!moving) {
+    if (moved && this->_fitting) this->_camera.fit(this->_solver.radius(), this->size_());
+    if (this->_solver.settled()) {
         this->_timer.stop();
         this->_fitting = false;
-    }
-    this->update();
+    } else this->_solver.advance(2);
+    if (moved) this->update();
 }
 
 void xsynapse::gui::GraphView::paintEvent(QPaintEvent*)
@@ -167,7 +168,7 @@ void xsynapse::gui::GraphView::paintEvent(QPaintEvent*)
     painter.fillRect(this->rect(), x::ui::Theme::color(x::design::Color::Stage));
     painter.setRenderHint(QPainter::Antialiasing, this->_graph.nodes.size() < 1500);
     places.reserve(this->_graph.nodes.size());
-    for (const xsynapse::graph::Point& point: this->_layout.positions())
+    for (const xsynapse::graph::Point& point: this->_solver.positions())
         places.push_back(this->_camera.project(point, this->size_()));
     this->paintEdges_(painter, places);
     this->paintNodes_(painter, places);
@@ -205,7 +206,7 @@ void xsynapse::gui::GraphView::paintNodes_(QPainter& painter, const std::vector<
     for (std::size_t i = 0; i < order.size(); ++i)
         order[i] = i;
     // The farthest first, the closer ones cover them
-    if (this->_layout.dimensions() == 3)
+    if (this->_solver.dimensions() == 3)
         std::ranges::sort(order, [&places](const std::size_t a, const std::size_t b) {return places[a].depth < places[b].depth;});
     for (const std::size_t i: order) {
         const QPointF at(places[i].x, places[i].y);
@@ -217,7 +218,7 @@ void xsynapse::gui::GraphView::paintNodes_(QPainter& painter, const std::vector<
         painter.setBrush(fill);
         painter.setPen(Qt::NoPen);
         painter.drawEllipse(at, radius, radius);
-        if (i == this->_selected || this->_layout.pinned(i)) {
+        if (i == this->_selected || this->_solver.pinned(i)) {
             painter.setBrush(Qt::NoBrush);
             painter.setPen(QPen(text, i == this->_selected ? 2.0 : 1.0, i == this->_selected ? Qt::SolidLine : Qt::DotLine));
             painter.drawEllipse(at, radius + 3, radius + 3);
@@ -249,7 +250,7 @@ void xsynapse::gui::GraphView::mousePressEvent(QMouseEvent* event)
     this->_fitting = false;
     this->_held = event->button() == Qt::LeftButton ? this->nodeAt_(event->position()) : NONE;
     // In space the left button turns, the others move
-    this->_turning = this->_layout.dimensions() == 3 && event->button() == Qt::LeftButton && this->_held == NONE;
+    this->_turning = this->_solver.dimensions() == 3 && event->button() == Qt::LeftButton && this->_held == NONE;
 }
 
 void xsynapse::gui::GraphView::mouseMoveEvent(QMouseEvent* event)
@@ -268,8 +269,8 @@ void xsynapse::gui::GraphView::mouseMoveEvent(QMouseEvent* event)
     this->_dragged = true;
     this->_last = event->position();
     if (this->_held != NONE) {
-        this->_layout.pin(this->_held, this->_camera.drag(this->_layout.positions()[this->_held], moved.x(), moved.y()));
-        this->_layout.reheat(0.3);
+        this->_solver.pin(this->_held, this->_camera.drag(this->_solver.positions()[this->_held], moved.x(), moved.y()));
+        this->_solver.reheat(0.3);
         this->animate_();
         return;
     }
@@ -303,16 +304,16 @@ void xsynapse::gui::GraphView::leaveEvent(QEvent*)
 
 void xsynapse::gui::GraphView::togglePin_(const std::size_t node)
 {
-    if (this->_layout.pinned(node)) this->_layout.unpin(node);
-    else this->_layout.pin(node, this->_layout.positions()[node]);
-    this->_layout.reheat(0.3);
+    if (this->_solver.pinned(node)) this->_solver.unpin(node);
+    else this->_solver.pin(node, this->_solver.positions()[node]);
+    this->_solver.reheat(0.3);
     this->animate_();
 }
 
 void xsynapse::gui::GraphView::keyPressEvent(QKeyEvent* event)
 {
     const QPointF middle(this->width() / 2.0, this->height() / 2.0);
-    const bool turn = this->_layout.dimensions() == 3 && !event->modifiers().testFlag(Qt::ShiftModifier);
+    const bool turn = this->_solver.dimensions() == 3 && !event->modifiers().testFlag(Qt::ShiftModifier);
     const std::size_t count = this->_graph.nodes.size();
     const std::function<void(const double, const double)> arrow = [this, turn](const double x, const double y) {
         this->_fitting = false;

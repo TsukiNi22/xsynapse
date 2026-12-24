@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/core/agent/Service.hpp"
 #include "xsynapse/core/graph/Camera.hpp"
 #include "xsynapse/core/graph/Layout.hpp"
+#include "xsynapse/core/graph/Solver.hpp"
 #include "xsynapse/core/graph/graph.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
@@ -196,4 +197,56 @@ TEST(Camera, DragFollowsTheCursorEvenTurned)
 
     EXPECT_NEAR(after.x - before.x, 12, 1e-6);
     EXPECT_NEAR(after.y - before.y, -9, 1e-6);
+}
+
+TEST(Solver, SettlesOnItsOwnThread)
+{
+    xsynapse::graph::Solver solver;
+
+    solver.reset(xsynapse::graph::Layout(chain(12)));
+    ASSERT_EQ(solver.positions().size(), 12U);
+    EXPECT_FALSE(solver.settled());
+    solver.advance(2000);
+    solver.wait();
+    EXPECT_TRUE(solver.update());
+    EXPECT_TRUE(solver.settled());
+    EXPECT_FALSE(solver.update());
+}
+
+TEST(Solver, APinnedNodeStaysWhereItWasPut)
+{
+    xsynapse::graph::Solver solver;
+
+    solver.reset(xsynapse::graph::Layout(chain(6)));
+    solver.pin(0, {5.0, 6.0, 0.0});
+    solver.advance(50);
+    solver.wait();
+    EXPECT_TRUE(solver.update());
+    EXPECT_TRUE(solver.pinned(0));
+    EXPECT_EQ(solver.positions()[0].x, 5.0);
+    EXPECT_EQ(solver.positions()[0].y, 6.0);
+}
+
+TEST(Solver, NotSettledByStepsComputedBeforeAReheat)
+{
+    xsynapse::graph::Solver solver;
+
+    solver.reset(xsynapse::graph::Layout(chain(6)));
+    solver.advance(2000);
+    solver.wait();
+    solver.reheat();
+    EXPECT_TRUE(solver.update());
+    EXPECT_FALSE(solver.settled());
+}
+
+TEST(Solver, NothingOfAnotherDrawingIsTaken)
+{
+    xsynapse::graph::Solver solver;
+
+    solver.reset(xsynapse::graph::Layout(chain(8)));
+    solver.advance(100);
+    solver.reset(xsynapse::graph::Layout(chain(3)));
+    solver.wait();
+    EXPECT_FALSE(solver.update());
+    EXPECT_EQ(solver.positions().size(), 3U);
 }

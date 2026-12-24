@@ -59,27 +59,31 @@ std::optional<xsynapse::search::Hit> xsynapse::tty::Finder::handle(const x::term
     return std::nullopt;
 }
 
-bool xsynapse::tty::Finder::refresh(xsynapse::agent::Service& service, const xsynapse::agent::Actor& actor,
+bool xsynapse::tty::Finder::refresh(xsynapse::agent::Seeker& seeker, const xsynapse::agent::Actor& actor,
     const Clock::time_point now)
 {
-    if (!this->_typed || now - *this->_typed < QUIET) return false;
-    this->_typed.reset();
-    this->_hits.clear();
-    this->_message.clear();
-    if (this->_field.text().find_first_not_of(' ') != std::string::npos) {
-        xsynapse::agent::FindRequest request;
-        request.query = this->_field.text();
-        request.mode = MODES[this->_mode];
-        request.most = MOST_HITS;
-        try {
-            const xsynapse::search::Results results = service.search(actor, request);
-            this->_hits = results.hits;
-            if (!results.warnings.empty()) this->_message = results.warnings.front();
-            else if (this->_hits.empty()) this->_message = "nothing found";
-        } catch (const utils::exception::IException& error) {
-            // ex: a regular expression half typed
-            this->_message = error.info();
+    if (this->_typed && now - *this->_typed >= QUIET) {
+        this->_typed.reset();
+        this->_waiting = this->_field.text().find_first_not_of(' ') != std::string::npos;
+        if (this->_waiting) {
+            xsynapse::agent::FindRequest request;
+            request.query = this->_field.text();
+            request.mode = MODES[this->_mode];
+            request.most = MOST_HITS;
+            seeker.ask(actor, std::move(request));
+            return true;
         }
+        seeker.cancel();
+        this->_hits.clear();
+        this->_message.clear();
+    } else {
+        const std::optional<xsynapse::agent::Answer> answer = seeker.take();
+        if (!answer) return false;
+        this->_waiting = false;
+        this->_hits = answer->results.hits;
+        this->_message = answer->error;
+        if (this->_message.empty() && !answer->results.warnings.empty()) this->_message = answer->results.warnings.front();
+        if (this->_message.empty() && this->_hits.empty()) this->_message = "nothing found";
     }
     this->_list.resize(this->_hits.size());
     this->_list.select(0);
@@ -108,7 +112,9 @@ x::term::Point xsynapse::tty::Finder::draw(x::term::Grid& grid, const x::term::T
     if (!this->_hits.empty())
         (void)grid.text(inside.x, below, x::term::fit_text(this->_hits[this->_list.selected()].summary, inside.w),
             theme.style(x::term::Tone::Muted));
-    (void)grid.text(inside.x, below + 1, x::term::fit_text(this->_message.empty() ? "tab: mode · enter: open · esc: close"
-        : this->_message, inside.w), theme.style(this->_message.empty() ? x::term::Tone::Muted : x::term::Tone::Warn));
+    std::string said = this->_message.empty() ? "tab: mode · enter: open · esc: close" : this->_message;
+    if (this->_waiting) said = "searching…";
+    (void)grid.text(inside.x, below + 1, x::term::fit_text(said, inside.w),
+        theme.style(this->_waiting || this->_message.empty() ? x::term::Tone::Muted : x::term::Tone::Warn));
     return cursor;
 }

@@ -155,3 +155,11 @@ TEST(Meaning, FindsWhatSharesNoWord)
     EXPECT_NE(hits.find("Road"), std::string::npos) << hits;
     EXPECT_EQ(hits.find("Food"), std::string::npos) << hits;
 }
+
+TEST(HttpEmbedder, ARequestNobodyWaitsForIsNotMade)
+{
+    const xsynapse::test::World world;
+    const xsynapse::meaning::Poster post = xsynapse::meaning::curl_post(world.path("cache"), [](void) {return true;});
+
+    EXPECT_THROW((void)post("http://127.0.0.1:1/api/embed", "{}"), utils::exception::IException);
+}

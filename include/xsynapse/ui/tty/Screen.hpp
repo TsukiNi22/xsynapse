@@ -25,6 +25,8 @@ File Description:
 
     #define _Attribute
     #include <utils/utils.hpp>              // _cold, _nodiscard
+    #include "../../core/agent/Seeker.hpp"  // xsynapse::agent::Seeker
+    #include "../../core/graph/Solver.hpp"  // xsynapse::graph::Solver
     #include "../../core/note/Note.hpp"     // xsynapse::note::Note
     #include "neighbourhood.hpp"            // xsynapse::tty::Neighbourhood
     #include "markdown.hpp"                 // xsynapse::tty::Line
@@ -117,6 +119,9 @@ class Screen {
         x::term::Tone _tone = x::term::Tone::Muted;
         std::optional<xsynapse::tty::Edited> _edit;
         bool _done = false;
+        // Their own threads: a model server or a big graph never holds the keys
+        xsynapse::agent::Seeker _seeker;
+        xsynapse::graph::Solver _solver;
 
         // ---------- Pre-Function -------- //
         void show_(std::string_view vault, std::string_view path, const bool keep = true);
@@ -141,9 +146,11 @@ class Screen {
         void open(std::string_view vault, std::string_view path); // a note asked at the start
         // The text the editor gave back, saved
         void save(const xsynapse::tty::Edited& edited, std::string_view text);
+        // Asks the search due and takes what the threads computed; true: something new to draw
+        bool poll(const xsynapse::tty::Finder::Clock::time_point now);
         // ------------ Function ---------- //
         /* setup */
-        inline bool search(const xsynapse::tty::Finder::Clock::time_point now)                   {return this->_finder && this->_finder->refresh(this->_service, this->_actor, now);}; // true: new hits
+        inline void wait(void)                                                                   {this->_seeker.wait(); this->_solver.wait();}; // for what was asked of the threads
         inline void report(std::string message, const x::term::Tone tone = x::term::Tone::Muted) {this->_status = std::move(message); this->_tone = tone;};
         /* getter */
         _nodiscard inline std::optional<xsynapse::tty::Edited> takeEdit(void) {return std::exchange(this->_edit, std::nullopt);};

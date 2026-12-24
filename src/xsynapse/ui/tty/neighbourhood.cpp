@@ -25,7 +25,6 @@ File Description:
 #include <algorithm>
 #include <cmath>
 
-static constexpr std::size_t SETTLE = 300; // steps of the layout at most
 static constexpr int LABEL = 24;           // cells of a title beside its node
 
 static void add_branch(xsynapse::tty::Neighbourhood& near, const std::vector<std::vector<std::size_t>>& around,
@@ -82,8 +81,8 @@ xsynapse::tty::Neighbourhood xsynapse::tty::neighbourhood(const xsynapse::index:
         [&vault, &path](const xsynapse::graph::Node& node) {return node.vault == vault && node.path == path;});
     if (it == near.graph.nodes.end()) return {};
 
-    xsynapse::graph::Layout layout(near.graph, 2);
-    layout.run(SETTLE);
+    // Where the layout starts: settling it is left to the caller, off the thread that draws
+    const xsynapse::graph::Layout layout(near.graph, 2);
     near.positions = layout.positions();
     near.radius = layout.radius();
 

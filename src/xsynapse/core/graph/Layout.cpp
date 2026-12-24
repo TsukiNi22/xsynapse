@@ -166,11 +166,11 @@ void xsynapse::graph::Layout::pin(const std::size_t node, const xsynapse::graph:
     this->_pinned[node] = true;
 }
 
-double xsynapse::graph::Layout::radius(void) const
+double xsynapse::graph::radius_of(const std::vector<xsynapse::graph::Point>& positions)
 {
     double farthest = 0;
 
-    for (const xsynapse::graph::Point& p: this->_positions)
+    for (const xsynapse::graph::Point& p: positions)
         farthest = std::max(farthest, std::sqrt(p.x * p.x + p.y * p.y + p.z * p.z));
     return farthest;
 }

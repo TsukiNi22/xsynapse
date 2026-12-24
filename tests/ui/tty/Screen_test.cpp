@@ -103,3 +103,29 @@ TEST(TtyScreen, GraphAndNarrowTerminalStillDraw)
     terminal.press("q");
     EXPECT_TRUE(terminal.screen.done());
 }
+
+TEST(TtyScreen, SearchesOnItsOwnThreadAndShowsTheHits)
+{
+    Terminal terminal;
+    const std::chrono::steady_clock::time_point later = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+
+    terminal.press("/");
+    for (const char* key: {"t", "h", "o", "u", "g", "h", "t"})
+        terminal.press(key);
+    EXPECT_TRUE(terminal.screen.poll(later)); // asked
+    terminal.screen.wait();
+    EXPECT_TRUE(terminal.screen.poll(later)); // answered
+    EXPECT_NE(terminal.shown().find("a thought"), std::string::npos);
+    EXPECT_FALSE(terminal.screen.poll(later));
+}
+
+TEST(TtyScreen, SettlesTheGraphOffTheThreadThatDraws)
+{
+    Terminal terminal;
+
+    terminal.screen.open("work", terminal.first);
+    terminal.press("g");
+    terminal.screen.wait();
+    EXPECT_TRUE(terminal.screen.poll(std::chrono::steady_clock::now()));
+    EXPECT_NE(terminal.shown().find("depth 1"), std::string::npos);
+}

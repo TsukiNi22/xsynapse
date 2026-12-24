@@ -4,6 +4,7 @@
 
     const REFRESH = 10000; // agents write while the page is open
     const ARROWS = { ArrowDown: 1, ArrowUp: -1 };
+    const PAGE = Math.random().toString(36).slice(2); // the computer drops the older searches of this page
     let views = null;
 
     xs.refresh = async function () {
@@ -48,7 +49,7 @@
                 return;
             }
             try {
-                const answer = await xs.get("search", { q });
+                const answer = await xs.get("search", { q, page: PAGE });
                 if (wanted !== asked) return;
                 at = 0;
                 hits.replaceChildren(...answer.hits.map((hit) => x.h("button", {
@@ -60,7 +61,7 @@
                 if (!answer.hits.length) hits.append(x.h("p", { class: "muted", text: "Nothing found." }));
                 mark();
             } catch (error) {
-                xs.fail(error);
+                if (wanted === asked) xs.fail(error);
             }
         }
 

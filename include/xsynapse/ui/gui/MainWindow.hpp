@@ -27,6 +27,7 @@ File Description:
     #include <utils/utils.hpp>                  // _nodiscard
     #include "../../core/settings/Settings.hpp" // xsynapse::settings::load_settings
     #include "../../core/agent/Service.hpp"     // xsynapse::agent::Service
+    #include "../../core/agent/Seeker.hpp"      // xsynapse::agent::Seeker
     #include "LinksPanel.hpp"                   // xsynapse::gui::LinksPanel
     #include "GraphPage.hpp"                    // xsynapse::gui::GraphPage
     #include "NotePane.hpp"                     // xsynapse::gui::NotePane
@@ -62,12 +63,17 @@ class MainWindow: public QWidget {
         QTimer _watch;          // the disk, then the commits
         unsigned _ticks = 0;
         std::string _commitError; // told once
+        xsynapse::agent::Seeker _seeker; // last: ended first, its thread calls the window
 
         // ---------- Pre-Function -------- //
 
         _nodiscard QWidget* topBar_(void);
         void noteActions_(void);
         void shortcuts_(void);
+
+        /* search */
+        void ask_(const std::string& query, const std::string& mode);
+        void answered_(void); // on the thread of the window
 
         /* state */
         void reload_(void);  // the vaults and the settings read again

@@ -23,7 +23,7 @@ File Description:
     //----------------------------------------------------------------//
     /* INCLUDE */
 
-    #include "../../core/search/search.hpp" // xsynapse::search::Results
+    #include "../../core/agent/Seeker.hpp"  // xsynapse::agent::Answer
     #include "actions.hpp"                  // xsynapse::gui::OpenNote
     #include <x/design/Texts.hpp>           // x::design::Texts
     #include <QListWidget>                  // QListWidget
@@ -40,7 +40,8 @@ File Description:
 
 namespace xsynapse::gui { // namespace start
 
-using Search = std::function<xsynapse::search::Results(const std::string& query, const std::string& mode)>;
+// Asks a search, answered later by answer(); an empty query: nothing is awaited any more
+using Question = std::function<void(const std::string& query, const std::string& mode)>;
 
     //----------------------------------------------------------------//
     /* CLASS */
@@ -48,18 +49,21 @@ using Search = std::function<xsynapse::search::Results(const std::string& query,
 class Palette: public QDialog {
     private:
         const x::design::Texts& _texts;
-        xsynapse::gui::Search _search;
+        xsynapse::gui::Question _question;
         xsynapse::gui::OpenNote _open;
         QLineEdit* _query = nullptr;
         QComboBox* _mode = nullptr;
         QListWidget* _hits = nullptr;
         QLabel* _message = nullptr;
         QTimer _delay; // after the last key
+        bool _waiting = false; // asked, not answered yet
+        bool _opening = false; // return was pressed before the hits were there
 
         // ---------- Pre-Function -------- //
 
         void run_(void);
-        void accept_(void);
+        void accept_(void); // return in the query
+        void choose_(const QListWidgetItem* item);
 
     protected:
 
@@ -72,10 +76,11 @@ class Palette: public QDialog {
         // ---------- Pre-Function -------- //
 
         void ask(void); // shown with the last query selected
+        void answer(const xsynapse::agent::Answer& answer);
 
         // ---------- Constructor --------- //
 
-        Palette(const x::design::Texts& texts, xsynapse::gui::Search search, xsynapse::gui::OpenNote open, QWidget* parent);
+        Palette(const x::design::Texts& texts, xsynapse::gui::Question question, xsynapse::gui::OpenNote open, QWidget* parent);
 };
 
 } // namespace end

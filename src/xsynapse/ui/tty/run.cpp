@@ -133,7 +133,8 @@ int xsynapse::tty::run(const xsynapse::vault::Places& places, const std::string&
     const xsynapse::settings::Settings settings = xsynapse::settings::load_settings(places.config);
     xsynapse::agent::Service service{xsynapse::vault::Library(places)};
 
-    try {service.setEmbedder(xsynapse::meaning::embedder_of(settings.vectors, places.cache));}
+    // Said before the screen takes the terminal; the search itself goes on with words
+    try {(void)xsynapse::meaning::embedder_of(settings.vectors, places.cache);}
     catch (const utils::exception::IException& error) {warnings << "! " << error.info() << std::endl;}
     xsynapse::tty::Screen screen(service, {.name = settings.author},
         theme_of(settings.theme, capabilities), capabilities.unicode);
@@ -150,7 +151,7 @@ int xsynapse::tty::run(const xsynapse::vault::Places& places, const std::string&
         x::term::Loop loop(*terminal, capabilities);
         loop.every(TICK, [&screen, &service, &ticks]() {
             ++ticks;
-            (void)screen.search(std::chrono::steady_clock::now());
+            (void)screen.poll(std::chrono::steady_clock::now());
             if (ticks % RELOAD_EVERY == 0) screen.reload();
             if (ticks % COMMIT_EVERY != 0) return;
             for (const xsynapse::vault::Vault& vault: service.library().openAll()) {

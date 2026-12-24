@@ -76,8 +76,11 @@ _nodiscard std::string request_body(const std::string& model, const std::vector<
 _nodiscard std::vector<std::vector<float>> read_answer(std::string_view api, const std::string& answer, const std::size_t expected);
 // The address of this computer: nothing of a note leaves it
 _nodiscard bool is_local(std::string_view url);
-// Posts with curl, the body passing by a private file of `folder`. XSYNAPSE_VECTORS_KEY is the key of the server
-_nodiscard xsynapse::meaning::Poster curl_post(const std::filesystem::path& folder);
+/*
+ * Posts with curl, the body passing by a private file of `folder`. XSYNAPSE_VECTORS_KEY is the key of the server.
+ * `cancelled` is asked while the answer is waited for: true ends the request, which then throws
+*/
+_nodiscard xsynapse::meaning::Poster curl_post(const std::filesystem::path& folder, std::function<bool(void)> cancelled = {});
 
 } // namespace end
 

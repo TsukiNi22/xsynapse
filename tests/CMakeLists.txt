@@ -36,6 +36,7 @@ set(SRC_TESTS
     # Core (sub-part: agents)
     core/access/rights_test.cpp
     core/agent/draft_test.cpp
+    core/agent/seeker_test.cpp
     core/agent/service_test.cpp
     core/agent/tokens_test.cpp
     core/mcp/tools_test.cpp
@@ -53,6 +54,7 @@ set(SRC_TESTS
     ui/web/api_test.cpp
     ui/web/Gate_test.cpp
     ui/web/RemoteAgents_test.cpp
+    ui/web/Searches_test.cpp
 )
 add_executable(unit_tests ${SRC_TESTS})
 
