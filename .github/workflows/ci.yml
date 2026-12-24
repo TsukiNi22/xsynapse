@@ -91,8 +91,60 @@ jobs:
           path: build/assets/xsynapse.apk
           retention-days: 1
 
+  # The setup of Windows, with the licences of the shipped DLLs added to the zip
+  windows-setup:
+    needs: [decide, packages]
+    if: needs.decide.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/tsukini22/mingw64-ci:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Download the Windows packages
+        uses: actions/download-artifact@v7
+        with:
+          name: compiled-packages-windows
+          path: build
+
+      - name: Build the setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          dnf install -y mingw32-nsis zip unzip openssl-libs mingw64-openssl mingw64-sqlite mingw64-zstd mingw64-pcre2 \
+            mingw64-qt6-qtbase
+          bash packaging/windows/make_setup.sh build/xsynapse-windows-x64.zip build/xsynapse-windows-x64-setup.exe
+
+      - name: Upload the Windows packages
+        uses: actions/upload-artifact@v6
+        with:
+          name: compiled-packages-windows
+          path: build/*
+          overwrite: true
+          retention-days: 1
+
+  # Nothing is released unless the setup installs, runs and uninstalls on a real Windows
+  windows-smoke:
+    needs: windows-setup
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Download the Windows packages
+        uses: actions/download-artifact@v7
+        with:
+          name: compiled-packages-windows
+          path: dist
+
+      - name: Install, run, uninstall
+        shell: pwsh
+        run: packaging/windows/smoke.ps1 -Setup "$PWD/dist/xsynapse-windows-x64-setup.exe"
+        timeout-minutes: 5
+
   release:
-    needs: [packages, android]
+    needs: [packages, android, windows-smoke]
     if: github.ref_type == 'tag'
     uses: TsukiNi22/libx/.github/workflows/x-release.yml@v0.7.0
     secrets:
