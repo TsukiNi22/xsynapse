@@ -9,6 +9,7 @@ on:
 permissions:
   contents: write
 
+# The package repository of libx is not in the CI images: added to every install (signatures checked)
 jobs:
   decide:
     uses: TsukiNi22/libx/.github/workflows/x-decide.yml@v0.7.0
@@ -24,9 +25,11 @@ jobs:
     uses: TsukiNi22/libx/.github/workflows/x-unit-tests.yml@v0.7.0
     with:
       dependencies: >-
+        --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1
         libx libx-db libx-as libx-ui-dev qt6-qtbase-gui dejavu-sans-fonts sqlite-devel libzstd-devel pcre2-devel
         json-devel tomlplusplus-devel openssl-devel gtest-devel git curl python3
       mingw-dependencies: >-
+        --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1
         mingw64-libx mingw64-libx-db json-devel tomlplusplus-devel mingw64-openssl mingw64-sqlite mingw64-zstd
         mingw64-pcre2 mingw64-qt6-qtbase python3
 
@@ -39,10 +42,12 @@ jobs:
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: XSYNAPSE_STABLE_RELEASE
       dependencies: >-
+        --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1
         libx libx-ui-dev sqlite-devel libzstd-devel pcre2-devel json-devel tomlplusplus-devel openssl-devel python3
       packages: xsynapse
       mingw-packages: mingw64-xsynapse
       mingw-dependencies: >-
+        --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1
         mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-sqlite mingw64-zstd mingw64-pcre2
         mingw64-qt6-qtbase python3
     secrets: inherit
@@ -113,7 +118,7 @@ jobs:
 
       - name: Install the dependencies
         run: >-
-          dnf install -y mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-sqlite mingw64-zstd
+          dnf install -y '--repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch' '--setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini' '--setopt=universe-libx.gpgcheck=1' mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-sqlite mingw64-zstd
           mingw64-pcre2 mingw64-qt6-qtbase openssl-libs python3 mingw32-nsis zip unzip
 
       - name: Build the program
