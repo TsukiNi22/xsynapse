@@ -22,6 +22,5 @@ Every milestone up to 1.0.0 is written. Nothing has been built, tested or releas
 
 ## After 1.0.0
 
-- Vectors and graph layout on a worker thread in the window, the web server and the terminal interface.
 - HTTP client of libx in place of the call to `curl`.
 - Native support in xcluster, beside Obsidian: contract in [XCLUSTER.md](XCLUSTER.md).

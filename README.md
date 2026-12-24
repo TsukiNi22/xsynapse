@@ -14,6 +14,7 @@ Knowledge vault of linked notes, for people and AI agents, at low token cost.
  - [Packages](#packages)
  - [Quick Setup 1 (All)](#quick-setup---1-all)
  - [Quick Setup 2 (Limited)](#quick-setup---2-limited)
+ - [Quick Setup 3 (Windows)](#quick-setup---3-windows)
  - [Usage](#usage)
  - [Unit tests](#unit-tests)
  - [Workflows/Release](#workflowsrelease)
@@ -24,7 +25,7 @@ Knowledge vault of linked notes, for people and AI agents, at low token cost.
 - **Search:** words, regex, typos, ranking and meaning with a local model
 - **AI:** MCP server of 5 tools, nothing read is sent twice
 - **Interfaces:** Qt window, terminal, web page, Android application, 2D / 3D graph
-- **Rights:** `read`, `add`, `edit` or `admin` per agent and device
+- **Rights:** `read`, `add`, `edit` or `admin` per agent, vault and device
 - **Data:** Obsidian import and export, git sync, history and trash
 
 ## Dependencies
@@ -63,7 +64,8 @@ Run time: `git` for the sync, `curl` for the search by meaning.
 | --------- | ------- |
 | `xsynapse` | program, completions, desktop entry |
 | `mingw64-xsynapse` | Windows build in the MinGW sysroot |
-| `xsynapse-windows-x64.zip` | Windows program and DLLs |
+| `xsynapse-windows-x64-setup.exe` | Windows installer |
+| `xsynapse-windows-x64.zip` | Windows program and DLLs, portable |
 | `xsynapse.apk` | Android application, client of your computer |
 
 ## Quick Setup - 1 (all)
@@ -103,6 +105,33 @@ wget -qO- https://raw.githubusercontent.com/TsukiNi22/xsynapse/main/setup.sh | b
 | `--install` | install `xsynapse` after adding its repository |
 | `--no-sudo` | run as root without `sudo` |
 
+## Quick Setup - 3 (Windows)
+> Setup into `Program Files`, once the first release is out
+
+Run `xsynapse-windows-x64-setup.exe`, or unzip `xsynapse-windows-x64.zip` anywhere.
+
+> [!WARNING]
+> The setup is not signed. SmartScreen warns: `More info`, then `Run anyway`.
+
+- The setup does not change `PATH`: call `xsynapse.exe` from its folder.
+- Uninstalling keeps your vaults and settings.
+
+| Windows limit | What happens |
+| ------------- | ------------ |
+| AI client installed as a script (npm) | `setup agents` prints the command to run |
+| Video memory of AMD and Intel cards | not read, the small model is proposed |
+| Shell completions | not provided |
+| `git`, Ollama, tunnel programs | installed by you, found in `PATH` |
+
+Cross build from Fedora:
+
+```bash
+sudo dnf install mingw64-gcc-c++ mingw64-libx json-devel tomlplusplus-devel mingw64-openssl \
+    mingw64-sqlite mingw64-zstd mingw64-pcre2 mingw64-qt6-qtbase cmake python3
+cmake -S . -B build-windows -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized
+cmake --build build-windows --parallel $(nproc)
+```
+
 ## Usage
 ```bash
 xsynapse vault add work ~/notes                  # a vault of notes
@@ -113,6 +142,8 @@ signal: the exact PID'                           # prints: ok <ref>
 xsynapse find signal                             # ref title > section | summary
 xsynapse read <ref>                              # the section, short then detail
 xsynapse setup agents                            # declare the MCP server to the AI agents
+xsynapse rights grant work read                  # what the agents may do on a vault
+xsynapse mcp --in work                           # MCP server bound to one vault
 xsynapse setup vectors                           # search by meaning, local model
 xsynapse gui                                     # the window
 xsynapse tty                                     # the terminal interface

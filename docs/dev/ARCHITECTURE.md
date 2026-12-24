@@ -43,12 +43,11 @@ The files are the truth: the index can be deleted at any time (`xsynapse index r
 | search of the window and terminal | `agent::Seeker`, its own `Service` | replaces the older, its model request is ended |
 | indexing of the window and terminal | `agent::Refresher`, its own connections | one scan waits at most |
 | graph layout of the window and terminal | `graph::Solver` | another graph drops the steps under way |
+| graph, folder tree, note named at start | `agent::Builder`, its own `Service` | only the last one asked is shown |
 | every request of the server that reads vaults | one `x::app::Worker` | `web::Searches` drops the older search of a page |
 
 The window and terminal open their `Service` with `setScan(false)` and read what is there. `Index::refresh()` writes 64 notes at a time,
 so the other writers pass in between, and takes no write lock while nothing differs.
-
-Still on their thread: building the graph and the folder tree from the index, and the scan for a note named at the start.
 
 ## Outside programs
 

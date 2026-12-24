@@ -663,7 +663,8 @@ xsynapse find kill pid         # best sections
 xsynapse read k3f9.1           # one section
 echo '# Title' | xsynapse write
 xsynapse links k3f9 --depth 2
-xsynapse list</code></pre>
+xsynapse list
+xsynapse mcp --in work         # MCP server bound to one vault</code></pre>
   <p><span data-lang="en">Output is compact when not read in a terminal; <code>--human</code> and <code>--json</code> force another form. <code>xsynapse --help</code> lists every command.</span><span data-lang="fr">La sortie est compacte hors d'un terminal ; <code>--human</code> et <code>--json</code> imposent une autre forme. <code>xsynapse --help</code> liste toutes les commandes.</span></p>
 </section>
 
@@ -680,6 +681,12 @@ xsynapse list</code></pre>
     </tbody>
   </table></div>
   <p><span data-lang="en">A level is granted to the local agent or to a paired device, on chosen vaults and folders. Each way in has a ceiling and the lowest wins. The local agent starts at <code>edit</code>: it cannot delete. The command line of the computer's user has every right.</span><span data-lang="fr">Un niveau est accordé à l'agent local ou à un appareil appairé, sur des coffres et dossiers choisis. Chaque voie d'accès a un plafond et le plus bas l'emporte. L'agent local démarre à <code>edit</code> : il ne peut pas supprimer. La ligne de commande de l'utilisateur de la machine a tous les droits.</span></p>
+  <p><span data-lang="en">A vault may have its own level for the local agents; a device without rights of its own follows it. <code>xsynapse rights</code> lists and changes them: no settings page does.</span><span data-lang="fr">Un coffre peut avoir son propre niveau pour les agents locaux ; un appareil sans droits propres le suit. <code>xsynapse rights</code> les liste et les change : aucune page de réglages ne le fait.</span></p>
+<pre data-title="Rights per vault"><code>xsynapse rights                      # level of the agents on each vault
+xsynapse rights grant work read      # one vault, or folders of it
+xsynapse rights revoke work          # nothing on that vault
+xsynapse rights reset work           # back to the default
+xsynapse rights default add          # every vault without its own level</code></pre>
 <pre data-title="Share"><code>xsynapse serve                       # web pages on this computer only
 xsynapse share lan                   # paired devices on the local network
 xsynapse device add laptop read      # a key or pairing for one device
@@ -732,6 +739,18 @@ cmake --build build --parallel 2</code></pre>
 <pre data-title="Unit tests"><code>cmake -S . -B build -DBUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build</code></pre>
+  <h3><span data-lang="en">Windows</span><span data-lang="fr">Windows</span></h3>
+  <p><span data-lang="en">Cross build from Linux with MinGW g++. The setup (NSIS) is made from the portable zip, which gets the licence of every shipped DLL. The release waits for a job that installs, runs and uninstalls the setup on Windows.</span><span data-lang="fr">Compilation croisée depuis Linux avec g++ MinGW. L'installateur (NSIS) est fait à partir du zip portable, qui reçoit la licence de chaque DLL livrée. La publication attend un travail qui installe, lance et désinstalle le programme sous Windows.</span></p>
+<pre data-title="Cross build"><code>cmake -S . -B build-windows -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake
+cmake --build build-windows --parallel 2</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">File</span><span data-lang="fr">Fichier</span></th><th scope="col"><span data-lang="en">Role</span><span data-lang="fr">Rôle</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>packaging/windows/make_setup.sh</code></td><td><span data-lang="en">Licences and setup.</span><span data-lang="fr">Licences et installateur.</span></td></tr>
+      <tr><td><code>packaging/windows/smoke.ps1</code></td><td><span data-lang="en">Test on a real Windows.</span><span data-lang="fr">Essai sur un vrai Windows.</span></td></tr>
+      <tr><td><code>packaging/windows/wine_check.sh</code></td><td><span data-lang="en">Run through wine without the MinGW sysroot.</span><span data-lang="fr">Lancement avec wine sans le sysroot MinGW.</span></td></tr>
+    </tbody>
+  </table></div>
 </section>
 
 <nav class="pager" aria-label="Pages">

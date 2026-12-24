@@ -9,6 +9,15 @@
 - CI workflows: lint, unit tests, packages, release, documentation, Android application.
 - Technical documentation and project graph in `docs/`.
 - A test that measures what an answer costs an agent.
+- `xsynapse rights`: what the agents of this computer may do on each vault.
+- `xsynapse mcp --in <vault[/folder]>`: an MCP server bound to one vault.
+- `--json` on `read`, `links`, `list` and `vault list`.
+- Graph, folder tree and note named at start read off the interface thread.
+- The commands and MCP tools xcluster calls, in `docs/dev/XCLUSTER.md`.
+- Windows setup and portable zip, with the licences of the shipped DLLs.
+- Icon and version details on the Windows program, UTF-8 console.
+- CI job installing, running and uninstalling the setup on Windows before a release.
+- A note named after a Windows device (`con`, `nul`...) gets a safe file name.
 
 ## [0.7.0]
 
