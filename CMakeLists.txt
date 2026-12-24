@@ -134,11 +134,13 @@ set(SRC_CORE
 )
 if(WIN32)
     list(APPEND SRC_CORE
+        src/xsynapse/platform/windows/folders.cpp
         src/xsynapse/platform/windows/gpu.cpp
         src/xsynapse/platform/windows/terminal.cpp
     )
 else()
     list(APPEND SRC_CORE
+        src/xsynapse/platform/linux/folders.cpp
         src/xsynapse/platform/linux/gpu.cpp
         src/xsynapse/platform/linux/terminal.cpp
     )

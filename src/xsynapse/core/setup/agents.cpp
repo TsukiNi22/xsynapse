@@ -20,28 +20,25 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsynapse/core/setup/agents.hpp"
+#include "xsynapse/platform/folders.hpp"
 #include <x/app/doctor/Doctor.hpp>
 #include <x/app/paths/Paths.hpp>
-#include <cstdlib>
 
-static std::filesystem::path from_environment(const char* name, const std::filesystem::path& fallback)
+static std::filesystem::path folder_of(const x::app::Environment& environment, const std::string_view name,
+    const std::filesystem::path& fallback)
 {
-    const char* value = std::getenv(name);
+    const std::optional<std::string> value = environment(name);
 
-    return value == nullptr || *value == '\0' ? fallback : std::filesystem::path(value);
+    return value ? std::filesystem::path(*value) : fallback;
 }
 
-xsynapse::setup::Home xsynapse::setup::user_home(void)
+xsynapse::setup::Home xsynapse::setup::user_home(const x::app::Environment& environment)
 {
     const std::filesystem::path home = x::app::home_folder();
 
-    #ifdef _WIN32
-        const std::filesystem::path config = from_environment("APPDATA", home / "AppData" / "Roaming");
-    #else
-        const std::filesystem::path config = from_environment("XDG_CONFIG_HOME", home / ".config");
-    #endif
-    return {.home = home, .config = config, .codex = from_environment("CODEX_HOME", home / ".codex"),
-        .copilot = from_environment("COPILOT_HOME", home / ".copilot")};
+    return {.home = home, .config = xsynapse::platform::config_folder(home, environment),
+        .codex = folder_of(environment, "CODEX_HOME", home / ".codex"),
+        .copilot = folder_of(environment, "COPILOT_HOME", home / ".copilot")};
 }
 
 // Installed: its folder is there, or its program in the PATH
@@ -54,14 +51,10 @@ static xsynapse::setup::Agent found(xsynapse::setup::Agent agent, const std::fil
     return agent;
 }
 
-// opencode reads ~/.config on every system; its file may be the one that takes comments
+// Its file may be the one that takes comments
 static void add_opencode(std::vector<xsynapse::setup::Agent>& list, const xsynapse::setup::Home& home)
 {
-    #ifdef _WIN32
-        const std::filesystem::path folder = home.home / ".config" / "opencode";
-    #else
-        const std::filesystem::path folder = home.config / "opencode";
-    #endif
+    const std::filesystem::path folder = xsynapse::platform::opencode_folder(home.home, home.config);
     std::filesystem::path file = folder / "opencode.json";
     std::error_code error;
 
@@ -75,13 +68,8 @@ static void add_opencode(std::vector<xsynapse::setup::Agent>& list, const xsynap
 // Settings in YAML, rewritten by no one here: the text to paste is shown
 static void add_manual(std::vector<xsynapse::setup::Agent>& list, const xsynapse::setup::Home& home)
 {
-    #ifdef _WIN32
-        const std::filesystem::path goose = home.config / "Block" / "goose";
-        const std::filesystem::path extensions = goose / "config" / "config.yaml";
-    #else
-        const std::filesystem::path goose = home.config / "goose";
-        const std::filesystem::path extensions = goose / "config.yaml";
-    #endif
+    const std::filesystem::path goose = xsynapse::platform::goose_folder(home.config);
+    const std::filesystem::path extensions = xsynapse::platform::goose_file(goose);
     const std::filesystem::path continued = home.home / ".continue";
 
     list.push_back(found({.id = "goose", .label = "Goose", .method = xsynapse::setup::Method::Manual,

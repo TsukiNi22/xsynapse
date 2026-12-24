@@ -36,7 +36,7 @@ _cold int main(int argc, char* argv[])
         xsynapse::cli::Context context{
             .arguments = xsynapse::cli::parse_arguments(arguments),
             .places = xsynapse::vault::default_places(),
-            .home = xsynapse::setup::user_home(),
+            .home = xsynapse::setup::user_home(x::app::process_environment()),
             .program = xsynapse::vault::utf8(x::app::executable_path()),
             .input = std::cin,
             .output = std::cout,

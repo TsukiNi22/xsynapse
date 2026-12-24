@@ -24,12 +24,13 @@ File Description:
     /* INCLUDE */
 
     #define _Attribute
-    #include <utils/utils.hpp>  // _nodiscard
-    #include <string_view>      // std::string_view
-    #include <filesystem>       // std::filesystem::path
-    #include <optional>         // std::optional
-    #include <string>           // std::string
-    #include <vector>           // std::vector
+    #include <utils/utils.hpp>       // _nodiscard
+    #include <x/app/environment.hpp> // x::app::Environment
+    #include <string_view>           // std::string_view
+    #include <filesystem>            // std::filesystem::path
+    #include <optional>              // std::optional
+    #include <string>                // std::string
+    #include <vector>                // std::vector
 
     //----------------------------------------------------------------//
     /* ENUM */
@@ -91,7 +92,8 @@ struct Plan {
     //----------------------------------------------------------------//
     /* PROTOTYPE */
 
-_nodiscard xsynapse::setup::Home user_home(void);
+// Of the user of this computer, moved by the variables of `environment`
+_nodiscard xsynapse::setup::Home user_home(const x::app::Environment& environment);
 _nodiscard std::vector<xsynapse::setup::Agent> agents(const xsynapse::setup::Home& home);
 
 // `program`: of xsynapse. Nothing is written. Empty plan: already as wanted

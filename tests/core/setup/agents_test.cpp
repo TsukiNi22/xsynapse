@@ -25,6 +25,7 @@ File Description:
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -43,6 +44,18 @@ static xsynapse::setup::Agent agent_of(const xsynapse::test::World& world, const
 static std::string content(const std::filesystem::path& file)
 {
     return x::app::read_file(file).value_or(std::string());
+}
+
+TEST(Agents, ReadsItsFoldersFromTheEnvironment)
+{
+    const x::app::Environment environment = [](std::string_view name) -> std::optional<std::string> {
+        if (name == "CODEX_HOME") return "elsewhere";
+        return std::nullopt;
+    };
+    const xsynapse::setup::Home home = xsynapse::setup::user_home(environment);
+
+    EXPECT_EQ(home.codex, std::filesystem::path("elsewhere"));
+    EXPECT_EQ(home.copilot, home.home / ".copilot");
 }
 
 TEST(Agents, KeepsWhatTheFileHeld)
