@@ -46,6 +46,7 @@ class Vault {
         xsynapse::vault::VaultConfig _config;
         xsynapse::vault::Archive _archive;
         std::filesystem::path _index;
+        xsynapse::vault::Places _places;
 
         // ---------- Pre-Function -------- //
 
@@ -54,6 +55,7 @@ class Vault {
         void writeParts_(const xsynapse::note::Note& note, const std::filesystem::path& file) const;
         void removeParts_(const xsynapse::note::Note& note, const std::filesystem::path& file) const; // those not used by `note`
         void removeFiles_(const std::string& relative, const std::string& id) const;
+        void place_(xsynapse::note::Note& note) const; // where each detail is kept, by its size
 
         // ------------ Function ---------- //
 
@@ -71,6 +73,8 @@ class Vault {
          * Nothing changed: nothing is written
         */
         void save(xsynapse::note::Note& note, std::string_view relative) const;
+        // Written without reading what is there and no version kept: the caller holds it (a merge)
+        void replace(xsynapse::note::Note& note, std::string_view relative) const;
         void remove(std::string_view relative) const; // to the trash
         void move(std::string_view from, std::string_view to) const; // throws Override: `to` exists
         _nodiscard std::string restore(std::string_view entry) const; // of the trash, path given back
@@ -87,6 +91,7 @@ class Vault {
         _nodiscard inline const xsynapse::vault::VaultConfig& config(void) const {return this->_config;};
         _nodiscard inline const xsynapse::vault::Archive& archive(void) const    {return this->_archive;};
         _nodiscard inline const std::filesystem::path& index(void) const         {return this->_index;};
+        _nodiscard inline const xsynapse::vault::Places& places(void) const      {return this->_places;};
 
         // ------------ Operator ---------- //
 

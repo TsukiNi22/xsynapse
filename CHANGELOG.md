@@ -41,6 +41,7 @@
 - `xsynapse export`: the vault as a Markdown vault.
 - `xsynapse sync`: the git repository of a vault, commit after a minute without change, push on demand after the list
   of what leaves and a search for secrets, conflicts settled by section, newest or by hand.
+  No text of a side is lost: renamed and deleted notes, two notes under one name and attachments keep both.
 - `xsynapse vault clone`: a repository and the vaults it holds.
 
 ## [0.3.0]

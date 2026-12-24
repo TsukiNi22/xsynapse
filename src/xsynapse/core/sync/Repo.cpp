@@ -31,9 +31,10 @@ static constexpr std::chrono::seconds MOST_WAIT{180};
 xsynapse::sync::Done xsynapse::sync::run_git(const std::filesystem::path& folder, const std::vector<std::string>& arguments, const bool alone)
 {
     static std::once_flag quiet;
-    // No "ext::" address: a cloned setting could run anything. No link: it could point anywhere
+    // No "ext::" address: a cloned setting could run anything. No link: it could point anywhere.
+    // A file named "[a].syn" is that file, not a pattern
     std::vector<std::string> full = {
-        "-C", folder.string(), "-c", "core.quotepath=false", "-c", "protocol.ext.allow=never", "-c", "core.symlinks=false",
+        "--literal-pathspecs", "-C", folder.string(), "-c", "core.quotepath=false", "-c", "protocol.ext.allow=never", "-c", "core.symlinks=false",
     };
 
     std::call_once(quiet, [](void) {x::app::set_environment("GIT_TERMINAL_PROMPT", "0");});

@@ -45,7 +45,7 @@ void xsynapse::vault::create_vault(const std::filesystem::path& root, const xsyn
 }
 
 xsynapse::vault::Vault::Vault(const std::filesystem::path& root, const xsynapse::vault::Places& places)
-: _root{root}, _config{}, _archive{places.data, "unnamed"}, _index{}
+: _root{root}, _config{}, _archive{places.data, "unnamed"}, _index{}, _places{places}
 {
     if (!xsynapse::vault::is_vault(root))
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument,
@@ -206,15 +206,30 @@ void xsynapse::vault::Vault::removeParts_(const xsynapse::note::Note& note, cons
     if (std::filesystem::is_empty(this->partsFolder_(file), error)) (void)std::filesystem::remove(this->partsFolder_(file), error);
 }
 
-void xsynapse::vault::Vault::save(xsynapse::note::Note& note, std::string_view relative) const
+void xsynapse::vault::Vault::place_(xsynapse::note::Note& note) const
 {
-    const std::filesystem::path file = this->file(relative);
     const xsynapse::note::Place away = this->_config.storage == xsynapse::vault::Storage::Packed
         ? xsynapse::note::Place::Packed : xsynapse::note::Place::File;
 
     for (xsynapse::note::Section& section: note.sections)
         section.place = section.detail.size() > PART_LIMIT ? away : xsynapse::note::Place::Inline;
+}
 
+void xsynapse::vault::Vault::replace(xsynapse::note::Note& note, std::string_view relative) const
+{
+    const std::filesystem::path file = this->file(relative);
+
+    this->place_(note);
+    this->writeParts_(note, file);
+    x::app::write_file(file, xsynapse::note::serialize(note));
+    this->removeParts_(note, file);
+}
+
+void xsynapse::vault::Vault::save(xsynapse::note::Note& note, std::string_view relative) const
+{
+    const std::filesystem::path file = this->file(relative);
+
+    this->place_(note);
     // The version replaced is kept whole, its details inside
     std::error_code error;
     bool changed = true;

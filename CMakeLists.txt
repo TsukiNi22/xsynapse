@@ -122,10 +122,12 @@ set(SRC_CORE
     src/xsynapse/core/obsidian/import.cpp
     src/xsynapse/core/obsidian/markdown.cpp
     src/xsynapse/core/settings/Settings.cpp
+    src/xsynapse/core/sync/conflicts.cpp
     src/xsynapse/core/sync/merge.cpp
     src/xsynapse/core/sync/pull.cpp
     src/xsynapse/core/sync/Repo.cpp
     src/xsynapse/core/sync/secrets.cpp
+    src/xsynapse/core/sync/settle.cpp
     src/xsynapse/core/sync/sync.cpp
 )
 if(WIN32)

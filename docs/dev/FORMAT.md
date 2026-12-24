@@ -65,3 +65,19 @@ The application adds the id, the dates, the author and the links.
 | `sync.conflicts` | `merge`, `newest`, `ask` | `merge` |
 | `sync.commit` | `true`, `false` | `true` |
 | `sync.idle` | seconds without change before a commit | 60 |
+
+## Conflicts of a pull
+
+No side loses a text: it is in the vault or in the history (local history, trash, git).
+
+| Case | Result (`merge` and `newest`) |
+| ---- | ----------------------------- |
+| one section changed on both sides | `merge`: both, the other as `name (theirs)`. `newest`: the newer, the other in the history |
+| title changed on both sides | the other title becomes an alias |
+| deleted on one side, changed on the other | the changed version |
+| renamed on one side, changed on the other | one note under the new name, merged |
+| two different notes under one path | both, the second under a free path |
+| a file that is no note | ours, theirs beside it as `name.theirs.ext` |
+| a version that cannot be read, a file of no vault | left in conflict |
+
+With `ask` the file waits with our version. `sync resolve <file> ours|theirs` keeps what was written meanwhile.

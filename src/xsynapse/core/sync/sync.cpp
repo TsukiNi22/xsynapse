@@ -19,6 +19,7 @@ File Description:
 
 #define _Exception
 #include <utils/utils.hpp>
+#include "xsynapse/core/sync/conflicts.hpp"
 #include "xsynapse/core/vault/places.hpp"
 #include "xsynapse/core/sync/secrets.hpp"
 #include "xsynapse/core/sync/Repo.hpp"
@@ -77,11 +78,6 @@ static std::vector<std::string> changed_of(const xsynapse::sync::Repo& repo, con
     return files;
 }
 
-static std::vector<std::string> conflicts_of(const xsynapse::sync::Repo& repo)
-{
-    return xsynapse::sync::split_zero(repo.check({"diff", "--name-only", "--diff-filter=U", "-z"}));
-}
-
 static std::string upstream_of(const xsynapse::sync::Repo& repo)
 {
     const xsynapse::sync::Done done = xsynapse::sync::run_git(repo.root(), {"rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"}, true);
@@ -107,7 +103,7 @@ xsynapse::sync::State xsynapse::sync::state_of(const xsynapse::vault::Vault& vau
     state.root = repo->root();
     state.changed = changed_of(*repo, scope_of(*repo, vault));
     state.merging = repo->merging();
-    if (state.merging) state.conflicts = conflicts_of(*repo);
+    if (state.merging) state.conflicts = xsynapse::sync::unmerged_of(*repo);
     const std::string remote = remote_of(*repo);
     if (!remote.empty()) state.remote = lines_of(repo->check({"remote", "get-url", remote})).front();
     const std::string upstream = upstream_of(*repo);

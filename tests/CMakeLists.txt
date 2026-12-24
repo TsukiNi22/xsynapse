@@ -45,6 +45,8 @@ set(SRC_TESTS
     # Core (sub-part: Obsidian, git & settings)
     core/obsidian/transfer_test.cpp
     core/settings/settings_test.cpp
+    core/sync/merge_test.cpp
+    core/sync/settle_test.cpp
     core/sync/sync_test.cpp
 
     # Ui

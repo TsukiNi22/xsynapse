@@ -129,7 +129,7 @@ static void pull(xsynapse::cli::Context& context, const xsynapse::vault::Vault& 
     const xsynapse::sync::Pulled done = xsynapse::sync::pull(vault);
 
     context.output << (done.updated ? "pulled" : done.conflicts.empty() ? "already up to date" : "not merged yet") << '\n';
-    list_lines(context.output, "sections kept twice, to settle by hand", done.merged);
+    list_lines(context.output, "kept twice, to settle by hand", done.merged);
     list_lines(context.output, "conflicts (xsynapse sync resolve <path> ours|theirs)", done.conflicts);
     list_lines(context.output, "notes", done.notes);
 }
@@ -140,8 +140,9 @@ static void resolve(xsynapse::cli::Context& context, const xsynapse::vault::Vaul
     const std::string& side = xsynapse::cli::target(context, 2, "ours or theirs");
 
     if (side != "ours" && side != "theirs") invalid("ours or theirs");
-    xsynapse::sync::resolve(vault, file, side == "ours");
+    const std::vector<std::string> said = xsynapse::sync::resolve(vault, file, side == "ours");
     context.output << "settled: " << file << '\n';
+    list_lines(context.output, "notes", said);
 }
 
 int xsynapse::cli::sync_command(xsynapse::cli::Context& context)

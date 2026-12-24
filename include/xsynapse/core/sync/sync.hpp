@@ -75,8 +75,11 @@ _nodiscard std::vector<std::string> secrets_of(const xsynapse::vault::Vault& vau
 void push(const xsynapse::vault::Vault& vault);
 // Conflicts settled as the vault says
 _nodiscard xsynapse::sync::Pulled pull(const xsynapse::vault::Vault& vault);
-// A file left in conflict: our version or theirs. The last one ends the merge
-void resolve(const xsynapse::vault::Vault& vault, const std::string& file, const bool ours);
+/*
+ * A file left in conflict: our version or theirs, the other one stays in the history. What was
+ * edited while it waited is kept. The last one ends the merge. What to know is given back
+*/
+std::vector<std::string> resolve(const xsynapse::vault::Vault& vault, const std::string& file, const bool ours);
 // A folder of the vault the repository leaves out
 void ignore(const xsynapse::vault::Vault& vault, std::string_view folder);
 // A folder of the vault with a repository of its own

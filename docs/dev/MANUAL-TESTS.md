@@ -9,6 +9,7 @@ What the unit tests cannot cover. Use a throwaway vault.
 4. `import` of a copy of an Obsidian vault: links resolved or listed; a second import changes nothing.
 5. `sync init`, `remote`, `push`: the list and the possible secrets are shown before anything leaves.
 6. The same section changed on two clones, then `sync pull`, once for each value of `sync.conflicts`.
+   With `ask`, edit the waiting note before `sync resolve`: the edit is still there.
 7. `gui`: tree, editor with its preview, search palette, graph in 2D and 3D, delete then restore from the trash.
 8. `tty`: tree, note, links, graph around, search, edit in the editor of the computer.
 9. `serve` in a browser, desktop and phone widths.
