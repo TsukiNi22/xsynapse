@@ -24,6 +24,7 @@ File Description:
 #include "xsynapse/core/sync/secrets.hpp"
 #include "xsynapse/core/sync/Repo.hpp"
 #include "xsynapse/core/sync/sync.hpp"
+#include <x/app/doctor/Doctor.hpp>
 #include <x/app/paths/files.hpp>
 #include <algorithm>
 #include <sstream>
@@ -35,6 +36,13 @@ static constexpr unsigned MOST_DEPTH = 3;    // of the search of vaults
 static void invalid(const std::string& reason)
 {
     throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, reason);
+}
+
+// Said as it is: a program which is not there answers nothing at all
+static void need_git(void)
+{
+    if (!x::app::find_program("git"))
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "git is not installed");
 }
 
 static xsynapse::sync::Repo repo_of(const xsynapse::vault::Vault& vault)
@@ -120,6 +128,7 @@ void xsynapse::sync::init(const xsynapse::vault::Vault& vault, const std::filesy
     const std::filesystem::path top = folder.empty() ? vault.root() : std::filesystem::weakly_canonical(folder);
     const std::filesystem::path down = std::filesystem::weakly_canonical(vault.root()).lexically_relative(top);
 
+    need_git();
     if (down.empty() || *down.begin() == "..") invalid("the repository has to hold the vault");
     if (xsynapse::sync::Repo::of(vault.root()))
         throw utils::exception::ErrorException(utils::exception::InternalCode::Override, "the vault is already in a repository");
@@ -269,6 +278,7 @@ void xsynapse::sync::annex(const xsynapse::vault::Vault& vault, std::string_view
 
     if (safe.empty() || !std::filesystem::is_directory(target)) invalid("a folder of the vault");
     if (url.starts_with('-') || url.find("::") == 0) invalid("not an address of a repository");
+    need_git();
     xsynapse::sync::ignore(vault, safe);
     const xsynapse::sync::Done made = xsynapse::sync::run_git(target, {"init", "--initial-branch=main"});
     if (made.code != 0) throw utils::exception::ErrorException(utils::exception::InternalCode::Write, made.output);
@@ -280,6 +290,7 @@ void xsynapse::sync::clone(const std::string& url, const std::filesystem::path& 
     std::error_code error;
 
     if (url.empty() || url.starts_with('-') || url.find("::") == 0) invalid("not an address of a repository");
+    need_git();
     if (std::filesystem::exists(folder, error) && (!std::filesystem::is_directory(folder) || !std::filesystem::is_empty(folder)))
         throw utils::exception::ErrorException(utils::exception::InternalCode::Override, "not an empty folder: " + folder.string());
     const std::filesystem::path full = std::filesystem::absolute(folder);

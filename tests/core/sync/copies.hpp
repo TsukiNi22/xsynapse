@@ -27,13 +27,30 @@ File Description:
     #include "xsynapse/core/sync/sync.hpp"  // xsynapse::sync::commit
     #include "xsynapse/core/sync/Repo.hpp"  // xsynapse::sync::run_git
     #include "support.hpp"                  // xsynapse::test::World
+    #include <x/app/doctor/Doctor.hpp>      // x::app::find_program
     #include <x/app/system.hpp>             // x::app::set_environment
+    #include <gtest/gtest.h>                // GTEST_SKIP
     #include <string>                       // std::string
+
+    //----------------------------------------------------------------//
+    /* DEFINE */
+    // The wine of the CI has no git: the tests which need one run on a real Windows, where a skip fails the job
+    #define XSYNAPSE_NEEDS_GIT() if (xsynapse::test::no_git()) GTEST_SKIP() << "no git on this Windows"
 
     //----------------------------------------------------------------//
     /* FUNCTION */
 
 namespace xsynapse::test { // namespace start
+
+// Anywhere else git is required: a machine without it fails the tests
+_nodiscard inline bool no_git(void)
+{
+    #ifdef _WIN32
+        return !x::app::find_program("git");
+    #else
+        return false;
+    #endif
+}
 
 inline void git_identity(void)
 {

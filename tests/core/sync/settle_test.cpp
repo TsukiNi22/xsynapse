@@ -58,6 +58,7 @@ static std::string waiting_note(xsynapse::test::World& world)
 
 TEST(Settle, KeepsAnEditOfANoteRenamedHere)
 {
+    XSYNAPSE_NEEDS_GIT();
     xsynapse::test::World world;
 
     xsynapse::test::git_identity();
@@ -85,6 +86,7 @@ TEST(Settle, KeepsAnEditOfANoteRenamedHere)
 
 TEST(Settle, KeepsTheWholeOfANoteDeletedHereAndEditedThere)
 {
+    XSYNAPSE_NEEDS_GIT();
     xsynapse::test::World world;
     const std::string big = std::string(5000, 'x') + " the end";
 
@@ -107,6 +109,7 @@ TEST(Settle, KeepsTheWholeOfANoteDeletedHereAndEditedThere)
 
 TEST(Settle, KeepsTwoNotesMadeUnderOneName)
 {
+    XSYNAPSE_NEEDS_GIT();
     xsynapse::test::World world;
 
     xsynapse::test::git_identity();
@@ -136,6 +139,7 @@ TEST(Settle, KeepsTwoNotesMadeUnderOneName)
 
 TEST(Settle, KeepsBothVersionsOfAFile)
 {
+    XSYNAPSE_NEEDS_GIT();
     xsynapse::test::World world;
 
     xsynapse::test::git_identity();
@@ -155,6 +159,7 @@ TEST(Settle, KeepsBothVersionsOfAFile)
 
 TEST(Settle, KeepsWhatWasWrittenWhileItWaitedWhenTheirsIsAsked)
 {
+    XSYNAPSE_NEEDS_GIT();
     xsynapse::test::World world;
 
     xsynapse::test::git_identity();
@@ -167,6 +172,7 @@ TEST(Settle, KeepsWhatWasWrittenWhileItWaitedWhenTheirsIsAsked)
 
 TEST(Settle, KeepsWhatWasWrittenWhileItWaitedWhenOursIsAsked)
 {
+    XSYNAPSE_NEEDS_GIT();
     xsynapse::test::World world;
 
     xsynapse::test::git_identity();
@@ -178,6 +184,7 @@ TEST(Settle, KeepsWhatWasWrittenWhileItWaitedWhenOursIsAsked)
 
 TEST(Settle, MergesTheNotesOfAnotherVaultOfTheRepository)
 {
+    XSYNAPSE_NEEDS_GIT();
     const xsynapse::test::World world;
     const std::filesystem::path group = world.path("group");
 

@@ -40,6 +40,7 @@ TEST(Secrets, FindsThemWithoutRepeatingThem)
 
 TEST(Sync, CommitsOnlyWhenSomethingChanged)
 {
+    XSYNAPSE_NEEDS_GIT();
     xsynapse::test::World world;
 
     xsynapse::test::git_identity();
@@ -54,6 +55,7 @@ TEST(Sync, CommitsOnlyWhenSomethingChanged)
 
 TEST(Sync, MergesWhatTwoCopiesChanged)
 {
+    XSYNAPSE_NEEDS_GIT();
     xsynapse::test::World world;
 
     xsynapse::test::git_identity();

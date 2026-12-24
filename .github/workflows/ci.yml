@@ -130,6 +130,23 @@ jobs:
           cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DXSYNAPSE_STABLE_RELEASE="$STABLE"
           cmake --build build --target xsynapse --parallel "$(nproc)"
 
+      # wine has no git: the sync tests are run on the real Windows, by the job below
+      - name: Build the sync tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -DBUILD_TESTS=ON
+          cmake --build build --target unit_tests --parallel "$(nproc)"
+          bash .libx/ci/scripts/bundle-windows.sh build/tests/unit_tests.exe build/unit_tests.zip
+
+      - name: Upload the sync tests
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-sync-tests
+          path: build/unit_tests.zip
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Build the zip and the setup
         shell: bash
         run: |
@@ -165,6 +182,22 @@ jobs:
       - name: Install, run, uninstall
         shell: pwsh
         run: packaging/windows/smoke.ps1 -Setup "$PWD/dist/xsynapse-windows-x64-setup.exe"
+        timeout-minutes: 5
+
+      - name: Download the sync tests
+        uses: actions/download-artifact@v7
+        with:
+          name: windows-sync-tests
+          path: tests-windows
+
+      - name: Sync tests with the git of Windows
+        shell: pwsh
+        run: |
+          Expand-Archive tests-windows/unit_tests.zip -DestinationPath tests-windows
+          $log = & tests-windows/unit_tests/unit_tests.exe '--gtest_filter=Sync.*:Settle.*' | Out-String
+          $code = $LASTEXITCODE
+          $log
+          if ($code -ne 0 -or $log -match '\[  SKIPPED \]') { exit 1 }
         timeout-minutes: 5
 
   release:
