@@ -37,6 +37,7 @@ set(SRC_TESTS
     core/access/rights_test.cpp
     core/agent/draft_test.cpp
     core/agent/service_test.cpp
+    core/agent/tokens_test.cpp
     core/mcp/tools_test.cpp
     core/setup/agents_test.cpp
 
