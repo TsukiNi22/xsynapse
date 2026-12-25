@@ -49,7 +49,7 @@ void xsynapse::web::Site::openMeaning(std::ostream& warnings)
 
     try {
         const xsynapse::settings::Settings settings = xsynapse::settings::load_settings(this->_places.config);
-        this->_service.setEmbedder(xsynapse::meaning::embedder_of(settings.vectors, this->_places.cache,
+        this->_service.setEmbedder(xsynapse::meaning::embedder_of(settings.vectors,
             [this](void) {return this->_searches.replaced();}));
     } catch (const utils::exception::IException& error) {
         warnings << "no search by meaning: " << error.info() << std::endl;

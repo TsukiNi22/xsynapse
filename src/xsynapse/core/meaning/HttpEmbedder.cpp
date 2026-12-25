@@ -20,90 +20,62 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsynapse/core/meaning/HttpEmbedder.hpp"
-#include <x/app/process/Command.hpp>
-#include <x/app/paths/files.hpp>
+#include <x/net/http/client.hpp>
 #include <nlohmann/json.hpp>
-#include <x/app/system.hpp>
 #include <algorithm>
 #include <cstdlib>
-#include <atomic>
 #include <chrono>
+#include <future>
+#include <thread>
 
 static constexpr std::size_t MOST_ANSWER = 16 * 1024 * 1024; // bytes
 static constexpr std::chrono::seconds MOST_WAIT{120}; // a model loading on a small machine
 static constexpr std::chrono::milliseconds POLL{50};  // then `cancelled` is asked again
 
-// Removed whatever happens
-class Passing {
-    private:
-        std::filesystem::path _file;
-
-    public:
-
-        inline const std::filesystem::path& file(void) const {return this->_file;};
-
-        Passing(const std::filesystem::path& folder, const char* kind, std::string_view content);
-
-        ~Passing(void)
-        {
-            std::error_code error;
-
-            (void)std::filesystem::remove(this->_file, error);
-        };
-
-        Passing(const Passing&) = delete;
-        Passing& operator=(const Passing&) = delete;
-};
-
-Passing::Passing(const std::filesystem::path& folder, const char* kind, std::string_view content)
+// fetch has no way out before its answer: it waits on a thread of its own, left behind when nobody waits any more
+static x::net::ClientResponse answer_of(x::net::ClientRequest request, const std::string& where,
+    const std::function<bool(void)>& cancelled)
 {
-    static std::atomic<unsigned> counter = 0;
+    if (!cancelled) return x::net::fetch(request);
+    if (cancelled()) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + "cancelled");
 
-    this->_file = folder / (std::string(kind) + "." + std::to_string(x::app::process_id()) + "." + std::to_string(counter++));
-    x::app::write_file(this->_file, content);
+    std::packaged_task<x::net::ClientResponse(void)> task([request = std::move(request)](void) {return x::net::fetch(request);});
+    std::future<x::net::ClientResponse> answer = task.get_future();
+    std::thread(std::move(task)).detach();
+    while (answer.wait_for(POLL) != std::future_status::ready)
+        if (cancelled()) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + "cancelled");
+    return answer.get();
 }
 
-// The answer of curl, waited for by small steps so that it can be given up
-static std::string answer_of(const std::vector<std::string>& arguments, const std::string& url,
-    const std::function<bool(void)>& cancelled)
+static std::string post(const std::string& url, const std::string& body, const std::function<bool(void)>& cancelled)
 {
     const std::string where = "model server " + url + ": ";
-
-    if (cancelled && cancelled()) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + "cancelled");
-    x::app::Command command("curl", arguments); // killed when this returns before its end
-    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + MOST_WAIT;
-    std::string answer;
-    while (command.read(answer, POLL)) {
-        if (cancelled && cancelled()) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + "cancelled");
-        if (answer.size() > MOST_ANSWER) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + "answer too long");
-        if (std::chrono::steady_clock::now() >= deadline) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + "no answer");
-    }
-    if (command.wait() != 0 || answer.size() > MOST_ANSWER)
-        throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + answer.substr(0, 300));
-    return answer;
-}
-
-static std::string post(const std::filesystem::path& folder, const std::string& url, const std::string& body,
-    const std::function<bool(void)>& cancelled)
-{
-    const Passing request(folder, "request", body);
     const char* key = std::getenv("XSYNAPSE_VECTORS_KEY");
-    // The key is never an argument: other users can read those
-    const Passing header(folder, "header", key == nullptr ? "" : "Authorization: Bearer " + std::string(key) + "\n");
-    std::vector<std::string> arguments = {
-        "--silent", "--show-error", "--fail-with-body", "--proto", "=http,https",
-        "--header", "Content-Type: application/json", "--data-binary", "@" + request.file().string(),
-    };
+    x::net::ClientRequest request;
+    x::net::ClientResponse response;
 
-    if (key != nullptr) arguments.insert(arguments.end(), {"--header", "@" + header.file().string()});
-    arguments.insert(arguments.end(), {"--url", url});
-    return answer_of(arguments, url, cancelled);
+    request.method = "POST";
+    request.url = url;
+    request.headers.emplace_back("Content-Type", "application/json");
+    if (key != nullptr) request.headers.emplace_back("Authorization", "Bearer " + std::string(key));
+    request.body = body;
+    request.timeout = MOST_WAIT;
+    request.limit = MOST_ANSWER;
+    try {
+        response = answer_of(std::move(request), where, cancelled);
+    } catch (const utils::exception::IException& error) {
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Read, where + error.info());
+    }
+    if (response.status < 200 || response.status >= 300)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Read,
+            where + "status " + std::to_string(response.status) + " " + response.body.substr(0, 300));
+    return std::move(response.body);
 }
 
-xsynapse::meaning::Poster xsynapse::meaning::curl_post(const std::filesystem::path& folder, std::function<bool(void)> cancelled)
+xsynapse::meaning::Poster xsynapse::meaning::http_post(std::function<bool(void)> cancelled)
 {
-    return [folder, cancelled = std::move(cancelled)](const std::string& url, const std::string& body) {
-        return post(folder, url, body, cancelled);
+    return [cancelled = std::move(cancelled)](const std::string& url, const std::string& body) {
+        return post(url, body, cancelled);
     };
 }
 

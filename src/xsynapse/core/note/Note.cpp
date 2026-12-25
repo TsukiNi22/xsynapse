@@ -33,16 +33,6 @@ File Description:
 
 static constexpr std::string_view ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"; // 31 characters, no i l o 0 1
 
-bool xsynapse::note::device_name(std::string_view name)
-{
-    std::string stem(name.substr(0, name.find('.')));
-
-    for (char& c: stem)
-        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul") return true;
-    return stem.size() == 4 && (stem.starts_with("com") || stem.starts_with("lpt")) && stem.back() >= '1' && stem.back() <= '9';
-}
-
 // What a slug keeps: ASCII letters and digits, '_' and the other UTF-8 bytes
 static bool is_kept(const char c)
 {
@@ -74,7 +64,7 @@ std::string xsynapse::note::slug(std::string_view text)
         result += static_cast<char>(byte < 0x80 ? std::tolower(byte) : byte);
     }
     if (result.empty()) return "note";
-    return xsynapse::note::device_name(result) ? result + "_" : result;
+    return x::app::is_reserved_name(result) ? result + "_" : result;
 }
 
 std::string xsynapse::note::new_id(const std::size_t length)

@@ -140,7 +140,7 @@ int xsynapse::tty::run(const xsynapse::vault::Places& places, const std::string&
     service.setScan(false);
 
     // Said before the screen takes the terminal; the search itself goes on with words
-    try {(void)xsynapse::meaning::embedder_of(settings.vectors, places.cache);}
+    try {(void)xsynapse::meaning::embedder_of(settings.vectors);}
     catch (const utils::exception::IException& error) {warnings << "! " << error.info() << std::endl;}
     xsynapse::tty::Screen screen(service, {.name = settings.author},
         theme_of(settings.theme, capabilities), capabilities.unicode);

@@ -54,7 +54,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | Python | 3 | `python3` | `python3` |
 | Qt (window) | 6.5 | `libx-ui-dev` | `qt6-base-dev` |
 
-Run time: `git` for the sync, `curl` for the search by meaning.
+Run time: `git` for the sync.
 
 ## Packages
 > [!NOTE]

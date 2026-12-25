@@ -36,7 +36,7 @@ void xsynapse::cli::use_vectors(xsynapse::cli::Context& context, xsynapse::agent
 {
     const xsynapse::settings::Settings settings = xsynapse::settings::load_settings(context.places.config);
 
-    try {service.setEmbedder(xsynapse::meaning::embedder_of(settings.vectors, context.places.cache));}
+    try {service.setEmbedder(xsynapse::meaning::embedder_of(settings.vectors));}
     catch (const utils::exception::IException& error) {warnings << "! " << error.info() << '\n';}
 }
 

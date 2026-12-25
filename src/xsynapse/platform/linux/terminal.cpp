@@ -31,9 +31,3 @@ bool xsynapse::platform::output_is_terminal(void)
 {
     return ::isatty(STDOUT_FILENO) == 1;
 }
-
-void xsynapse::platform::utf8_console(void)
-{ /* Nothing */ }
-
-void xsynapse::platform::release_own_console(void)
-{ /* Nothing */ }

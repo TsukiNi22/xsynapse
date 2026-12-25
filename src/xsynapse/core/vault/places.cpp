@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/core/vault/places.hpp"
 #include "xsynapse/core/note/Note.hpp"
 #include <x/app/paths/Paths.hpp>
+#include <x/app/text.hpp>
 #include <algorithm>
 
 static constexpr std::size_t MAX_FOLDER = 200; // bytes of a folder path
@@ -44,7 +45,7 @@ static bool reserved(std::string_view part)
 {
     // Hidden folders hold settings, "*.parts" holds the big details
     return part.starts_with('.') || part.ends_with(".parts") || part.ends_with('.') || part.ends_with(' ')
-        || xsynapse::note::device_name(part)
+        || x::app::is_reserved_name(part)
         || part.find_first_of("\\:*?\"<>|") != std::string_view::npos
         || std::ranges::any_of(part, [](const char c) {return static_cast<unsigned char>(c) < 0x20;});
 }

@@ -25,10 +25,15 @@ File Description:
 #include "xsynapse/core/meaning/codec.hpp"
 #include "xsynapse/core/agent/Service.hpp"
 #include "support.hpp"
+#include <x/net/socket/Socket.hpp>
 #include <gtest/gtest.h>
+#include <optional>
 #include <string>
 #include <vector>
+#include <atomic>
+#include <chrono>
 #include <memory>
+#include <thread>
 
 // One value by subject: "car" and "vehicle" mean the same here
 class Subjects: public xsynapse::meaning::IEmbedder {
@@ -53,6 +58,29 @@ class Subjects: public xsynapse::meaning::IEmbedder {
         unsigned dimensions(void) const override {return 0;};
         std::size_t asked(void) const            {return this->_asked;};
 };
+
+// One exchange of a model server on this computer: gives the request it got, answers `status` and `body`
+static std::string served(x::net::Socket& listener, const std::string& status, const std::string& body)
+{
+    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    const std::string answer = "HTTP/1.1 " + status + "\r\nContent-Length: " + std::to_string(body.size())
+        + "\r\nConnection: close\r\n\r\n" + body;
+    std::optional<x::net::Socket> client;
+    std::string request;
+    std::size_t written = 0;
+    x::net::Peer peer;
+
+    while (!client && std::chrono::steady_clock::now() < deadline) {
+        client = listener.accept(peer);
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    while (client && request.find("\"input\"") == std::string::npos && std::chrono::steady_clock::now() < deadline) {
+        if (client->read(request) == x::net::Io::Gone) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    if (client) (void)client->write(answer, written);
+    return request;
+}
 
 TEST(Codec, KeepsTheDirection)
 {
@@ -79,17 +107,16 @@ TEST(Server, TellsWhatStaysOnThisComputer)
 
 TEST(Server, NeedsAgreementForAnotherComputer)
 {
-    const xsynapse::test::World world;
     xsynapse::settings::Vectors settings;
 
     settings.model = "m";
-    EXPECT_EQ(xsynapse::meaning::embedder_of(settings, world.places().cache), nullptr);
+    EXPECT_EQ(xsynapse::meaning::embedder_of(settings), nullptr);
     settings.enabled = true;
-    EXPECT_NE(xsynapse::meaning::embedder_of(settings, world.places().cache), nullptr);
+    EXPECT_NE(xsynapse::meaning::embedder_of(settings), nullptr);
     settings.url = "https://example.org";
-    EXPECT_THROW((void)xsynapse::meaning::embedder_of(settings, world.places().cache), utils::exception::IException);
+    EXPECT_THROW((void)xsynapse::meaning::embedder_of(settings), utils::exception::IException);
     settings.remote = true;
-    EXPECT_NE(xsynapse::meaning::embedder_of(settings, world.places().cache), nullptr);
+    EXPECT_NE(xsynapse::meaning::embedder_of(settings), nullptr);
 }
 
 TEST(Server, SpeaksBothShapes)
@@ -165,7 +192,44 @@ TEST(Meaning, FindsWhatSharesNoWord)
 TEST(HttpEmbedder, ARequestNobodyWaitsForIsNotMade)
 {
     const xsynapse::test::World world;
-    const xsynapse::meaning::Poster post = xsynapse::meaning::curl_post(world.path("cache"), [](void) {return true;});
+    const xsynapse::meaning::Poster post = xsynapse::meaning::http_post([](void) {return true;});
 
     EXPECT_THROW((void)post("http://127.0.0.1:1/api/embed", "{}"), utils::exception::IException);
+}
+
+TEST(HttpEmbedder, PostsJsonAndGivesTheAnswerBack)
+{
+    x::net::Socket listener = x::net::Socket::listen("127.0.0.1", 0);
+    const std::string url = "http://127.0.0.1:" + std::to_string(listener.port()) + "/api/embed";
+    std::string request;
+    std::jthread server([&](void) {request = served(listener, "200 OK", "{}");});
+
+    EXPECT_EQ(xsynapse::meaning::http_post()(url, "{\"input\":[]}"), "{}");
+    server.join();
+    EXPECT_NE(request.find("POST /api/embed"), std::string::npos) << request;
+    EXPECT_NE(request.find("application/json"), std::string::npos) << request;
+}
+
+TEST(HttpEmbedder, SaysWhatTheServerRefused)
+{
+    x::net::Socket listener = x::net::Socket::listen("127.0.0.1", 0);
+    const std::string url = "http://127.0.0.1:" + std::to_string(listener.port()) + "/api/embed";
+    const std::jthread server([&](void) {(void)served(listener, "404 Not Found", "model not found");});
+
+    try {
+        (void)xsynapse::meaning::http_post()(url, "{\"input\":[]}");
+        FAIL() << "a refusal is an error";
+    } catch (const utils::exception::IException& error) {
+        EXPECT_NE(std::string(error.info()).find("model not found"), std::string::npos) << error.info();
+    }
+}
+
+TEST(HttpEmbedder, ASilentServerIsGivenUp)
+{
+    const x::net::Socket listener = x::net::Socket::listen("127.0.0.1", 0); // connected to, never answers
+    const std::string url = "http://127.0.0.1:" + std::to_string(listener.port()) + "/api/embed";
+    std::atomic<int> asked = 0;
+    const xsynapse::meaning::Poster post = xsynapse::meaning::http_post([&asked](void) {return ++asked > 2;});
+
+    EXPECT_THROW((void)post(url, "{\"input\":[]}"), utils::exception::IException);
 }

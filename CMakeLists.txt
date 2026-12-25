@@ -237,6 +237,7 @@ target_link_libraries(${TARGET}_core PUBLIC
     x::mcp
 )
 target_link_libraries(${TARGET}_core PRIVATE
+    x::net
     SQLite::SQLite3
     ${ZSTD_LIBRARY}
     ${PCRE2_LIBRARY}
@@ -331,10 +332,10 @@ x_packaging_begin(
     STABLE ${XSYNAPSE_STABLE_RELEASE}
     RELEASE "${PACKAGE_RELEASE}"
 )
-# RPM finds its shared libraries alone, DEB and Arch do not; git syncs the vaults, curl reaches the model server
-set(XSYNAPSE_RPM git-core curl)
-set(XSYNAPSE_DEB "libssl3 | libssl3t64" libsqlite3-0 libzstd1 libpcre2-8-0 git curl)
-set(XSYNAPSE_ARCH openssl sqlite zstd pcre2 git curl)
+# RPM finds its shared libraries alone, DEB and Arch do not; git syncs the vaults
+set(XSYNAPSE_RPM git-core)
+set(XSYNAPSE_DEB "libssl3 | libssl3t64" libsqlite3-0 libzstd1 libpcre2-8-0 git)
+set(XSYNAPSE_ARCH openssl sqlite zstd pcre2 git)
 if(WIN32)
     set(XSYNAPSE_RPM mingw64-openssl mingw64-sqlite mingw64-zstd mingw64-pcre2)
     set(XSYNAPSE_DEB "")

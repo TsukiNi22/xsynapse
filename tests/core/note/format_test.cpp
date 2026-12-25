@@ -109,5 +109,5 @@ TEST(Format, NeverNamesAFileAfterADevice)
     EXPECT_EQ(xsynapse::note::slug("LPT 1"), "lpt-1");
     EXPECT_EQ(xsynapse::note::slug("lpt1"), "lpt1_");
     EXPECT_EQ(xsynapse::note::slug("Contacts"), "contacts");
-    EXPECT_FALSE(xsynapse::note::device_name("com0"));
+    EXPECT_EQ(xsynapse::note::slug("aux"), "aux_");
 }

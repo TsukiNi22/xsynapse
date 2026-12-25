@@ -22,5 +22,4 @@ Every milestone up to 1.0.0 is written. Nothing has been built, tested or releas
 
 ## After 1.0.0
 
-- HTTP client of libx in place of the call to `curl`.
 - Native support in xcluster, beside Obsidian: contract in [XCLUSTER.md](XCLUSTER.md).

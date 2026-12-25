@@ -91,7 +91,7 @@ static bool run_plan(xsynapse::cli::Context& context, const xsynapse::setup::Age
     if (plan.changes.empty() && plan.command.empty()) return true;
     if (!xsynapse::cli::confirm(context, "Apply to " + agent.label + "?")) return false;
 
-    // An agent installed as a script (claude.cmd of npm on Windows) is not a program that can be started
+    // Not in the PATH: the files are written, the command is left to the user
     if (!plan.command.empty() && !x::app::find_program(plan.command.front())) {
         xsynapse::setup::apply(plan);
         context.output << "not in the PATH: " << plan.command.front() << ", run by hand: " << command_line(plan.command) << '\n';
@@ -238,7 +238,7 @@ static x::app::CheckResult check_vectors(const xsynapse::vault::Places& places)
 
     if (!settings.enabled) return {x::app::Health::Ok, "off", ""};
     try {
-        const std::shared_ptr<xsynapse::meaning::IEmbedder> embedder = xsynapse::meaning::embedder_of(settings, places.cache);
+        const std::shared_ptr<xsynapse::meaning::IEmbedder> embedder = xsynapse::meaning::embedder_of(settings);
         if (!embedder) return {x::app::Health::Warning, "no model", "xsynapse setup vectors"};
         (void)embedder->embed({"ping"});
     } catch (const utils::exception::IException& error) {
@@ -262,7 +262,6 @@ int xsynapse::cli::doctor_command(xsynapse::cli::Context& context)
     doctor.add("vaults", [&] {return check_vaults(context.places);})
         .add("vectors", [&] {return check_vectors(context.places);})
         .add("git", [] {return check_program("git", "sync with a repository");})
-        .add("curl", [] {return check_program("curl", "search by meaning");});
     const std::vector<x::app::Finding> findings = doctor.run();
     if (context.arguments.common.json) context.output << x::app::report_json(findings).dump(2) << '\n';
     else context.output << x::app::report_text(findings);

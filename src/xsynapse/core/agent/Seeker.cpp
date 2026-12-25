@@ -34,7 +34,7 @@ void xsynapse::agent::Seeker::open_(void)
     this->_warning.clear();
     try {
         const xsynapse::settings::Settings settings = xsynapse::settings::load_settings(this->_places.config);
-        service->setEmbedder(xsynapse::meaning::embedder_of(settings.vectors, this->_places.cache,
+        service->setEmbedder(xsynapse::meaning::embedder_of(settings.vectors,
             [this](void) {return this->_asked != this->_running;}));
     } catch (const utils::exception::IException& error) {
         // Without its model server the search goes on with words

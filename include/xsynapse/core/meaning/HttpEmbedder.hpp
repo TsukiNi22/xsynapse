@@ -29,7 +29,6 @@ File Description:
     #include "IEmbedder.hpp"            // xsynapse::meaning::IEmbedder
     #include <string_view>              // std::string_view
     #include <functional>               // std::function
-    #include <filesystem>               // std::filesystem::path
     #include <string>                   // std::string
     #include <vector>                   // std::vector
 
@@ -77,10 +76,10 @@ _nodiscard std::vector<std::vector<float>> read_answer(std::string_view api, con
 // The address of this computer: nothing of a note leaves it
 _nodiscard bool is_local(std::string_view url);
 /*
- * Posts with curl, the body passing by a private file of `folder`. XSYNAPSE_VECTORS_KEY is the key of the server.
+ * Posts with the HTTP client of libx: no proxy, no redirect. XSYNAPSE_VECTORS_KEY is the key of the server.
  * `cancelled` is asked while the answer is waited for: true ends the request, which then throws
 */
-_nodiscard xsynapse::meaning::Poster curl_post(const std::filesystem::path& folder, std::function<bool(void)> cancelled = {});
+_nodiscard xsynapse::meaning::Poster http_post(std::function<bool(void)> cancelled = {});
 
 } // namespace end
 

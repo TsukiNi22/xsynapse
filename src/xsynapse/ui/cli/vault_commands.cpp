@@ -244,7 +244,7 @@ int xsynapse::cli::index_command(xsynapse::cli::Context& context)
     if (!rebuild && !context.arguments.targets.empty()) invalid("index, or index rebuild");
     xsynapse::cli::require(xsynapse::cli::actor_of(context), xsynapse::access::Level::Admin);
     const std::shared_ptr<xsynapse::meaning::IEmbedder> embedder = xsynapse::meaning::embedder_of(
-        xsynapse::settings::load_settings(context.places.config).vectors, context.places.cache);
+        xsynapse::settings::load_settings(context.places.config).vectors);
     for (const xsynapse::vault::Vault& vault: library.openAll()) {
         if (!context.arguments.vault.empty() && vault.name() != context.arguments.vault) continue;
         xsynapse::index::Index index(vault);

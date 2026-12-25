@@ -49,10 +49,10 @@ _nodiscard xsynapse::search::Ranker ranker(std::shared_ptr<xsynapse::meaning::IE
 /*
  * The server of the settings, nullptr when search by meaning is off.
  * Throws UnauthorizedCall: the server is another computer and vectors.remote does not agree to it.
- * `cancelled`: of curl_post
+ * `cancelled`: of http_post
 */
 _nodiscard std::shared_ptr<xsynapse::meaning::IEmbedder> embedder_of(const xsynapse::settings::Vectors& settings,
-    const std::filesystem::path& cache, std::function<bool(void)> cancelled = {});
+    std::function<bool(void)> cancelled = {});
 
 } // namespace end
 

@@ -54,5 +54,4 @@ so the other writers pass in between, and takes no write lock while nothing diff
 | Program | Used for | Without it |
 | ------- | -------- | ---------- |
 | `git` | synchronisation | no sync, local history only |
-| `curl` | model server | no search by meaning |
 | model server | vectors | search by words |
