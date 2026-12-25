@@ -1,0 +1,37 @@
+Package: mingw64-xsynapse
+Version: 1.0.0-1
+Architecture: all
+Maintainer: TsukiNi22
+Installed-Size: 29141
+Conflicts: mingw64-xsynapse-pre
+Breaks: mingw64-xsynapse-pre
+Replaces: mingw64-xsynapse-pre (<= 1.0.0)
+Filename: pool/main/mingw64-xsynapse_1.0.0-1_all.deb
+Size: 10148912
+MD5sum: 71938d7a99ac7c9a088976c185d10250
+SHA1: 3b1bd38e4ef5ec137e6d4f39ebfb1389363950e3
+SHA256: 5dfe83fab23a3471654716481b6466c15d52676137b33f22915df204610b6bac
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/xsynapse
+Description: Knowledge vault for people and AI agents: notes, links, search and graph
+
+Package: xsynapse
+Version: 1.0.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 5096
+Depends: libssl3 | libssl3t64, libsqlite3-0, libzstd1, libpcre2-8-0, git, libqt6widgets6t64 | libqt6widgets6, libc6 (>= 2.38), libgcc-s1 (>= 3.0), libglx0, libopengl0, libpcre2-8-0 (>= 10.32), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.6.0), libqt6widgets6 (>= 6.1.2), libsqlite3-0 (>= 3.8.7), libssl3t64 (>= 3.2.0), libstdc++6 (>= 13.1), libzstd1 (>= 1.5.5)
+Conflicts: xsynapse-pre
+Breaks: xsynapse-pre
+Replaces: xsynapse-pre (<= 1.0.0)
+Filename: pool/main/xsynapse_1.0.0-1_amd64.deb
+Size: 1796228
+MD5sum: a02e9b8e967b794035d57a7edf7af3cf
+SHA1: 589cb44e526030b2e46ce5bb0033f01a25c80edd
+SHA256: a004c9aa0bcc1ce7df0700de1b5b9c09936b35e53cac3793c98cd198e5f2462d
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/xsynapse
+Description: Knowledge vault for people and AI agents: notes, links, search and graph
+

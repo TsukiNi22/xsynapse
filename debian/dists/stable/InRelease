@@ -1,0 +1,44 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: TsukiNi22
+Label: xsynapse
+Suite: stable
+Codename: stable
+Architectures: amd64
+Components: main
+Description: xsynapse APT repository
+Date: Fri, 25 Dec 2026 20:10:18 +0000
+Date: Fri, 25 Dec 2026 20:10:18 +0000
+MD5Sum:
+ 28897f3ce25ad557a7feda8f5daa5a29             1534 main/binary-amd64/Packages
+ 1878c393184bfc1189f1e36ba89123e0              720 main/binary-amd64/Packages.gz
+ 656e1b9a23b56fd61a1b35de5841786e              792 main/binary-amd64/Packages.xz
+SHA1:
+ 5d4616192dc23da3423bbb8df71780c0c007cafd             1534 main/binary-amd64/Packages
+ 870cd503b3889fd489405a828e9c496083eed812              720 main/binary-amd64/Packages.gz
+ 8134e8743d8845b2577a2e2e258c4e246b09451a              792 main/binary-amd64/Packages.xz
+SHA256:
+ 9f04ab794e87bcbd7dcc05acbe6f223c6fdeb34e160f660a325aef641f215a15             1534 main/binary-amd64/Packages
+ b1237dd93b41aa4cf6d420cc49b9d2dcb3bd8d009a688d0636e82ecc5e6cc587              720 main/binary-amd64/Packages.gz
+ e18ff13b3944091042b63bde32c752d2faf93b58f6582a442ca95e95b5e0cb17              792 main/binary-amd64/Packages.xz
+SHA512:
+ 190b31f3878f5765fbf717776084aedb803e9efa1748c4aa70ae8bfea0fff4719b86f936ea874990938187b5daacc62d821f5e5a7fc992ecbb3def7169da6d18             1534 main/binary-amd64/Packages
+ 64adf2929bcf255f6ac984b60b6ab4b6dd9908070bad0760deb0d0334156fec653ef2d46eff3dbee16cc13bdd54e52c657893f599a8788308de52d1bb9d6fc1c              720 main/binary-amd64/Packages.gz
+ ef812c4acdfdf5c0600923ffa50a4f2a5b88597e50741ee0c7713da8e042916cb1a86560664c342bf4fd328b111d1632a3835c10d2180b96fdbb86f551eaaf63              792 main/binary-amd64/Packages.xz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEEabgoTZm5pynFvpNbBnA1xqffqRYFAmsuzaoACgkQBnA1xqff
+qRYbeg//RTTjZrYi0g6vFFG0gPvjEwfG42nxi05NmW0bMJ5H9eKHNdp9NKdxoasv
+JMSR4VENqF39yc4n9x/pPUuiS2sBlA0ewL3lEMapjcsoPKcv7yaLN3p9P7j5ZeaC
+w3lVDgCfBdPW6K1jyHRIvQX9gV07/Hm+9xs+MF0IyJCyogF0SfRZDYNT48lhydNI
+Hyum2UCIUh3tbrEHX8YK9YB5/HEZUWJhgR5OSAwMOBx67MpBElWDKj+O51h9cJJL
+vf/nekHZd64fE11aMkSalUSExQo+36eNdR7CWcyjm63EbnglTYAjmj8NZP+QNaWI
+sjjZXo/w6305QTFiw/39VtBqkcAC2iTsCUCrAOL1XjiZEdzUJErU2QU3aEiepalT
+NyVMd8xYqQveSD5dER47yygQNitITbXfpaNp0Gr8pkIMYynjoDvwI2ot/INFvov+
+oiHBEfHRBx7Xu0bLFL0TaAx7JgAQCYLjnx70Ar0PpV2mpDkBf++EwgWdCcfI22bo
+6zlRPwTK4gTrvsOuCPVSb3iA8JH8NNaAY+NMZmndD1fNBhYVdbZhjyIw0jFT5vp8
+1QhTQMRgJI6JQKRymURHakk53D+0CIsS1AlhhFnQ2RA9ZKH1fTMv/4Rkt+RzSB49
+r6eLuG+SGIykQC3a3Xnp2T1P8+x0ilssXKifhjcCwPiZkl4TyEw=
+=sMkJ
+-----END PGP SIGNATURE-----
