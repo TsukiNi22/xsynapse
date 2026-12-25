@@ -261,7 +261,7 @@ int xsynapse::cli::doctor_command(xsynapse::cli::Context& context)
 
     doctor.add("vaults", [&] {return check_vaults(context.places);})
         .add("vectors", [&] {return check_vectors(context.places);})
-        .add("git", [] {return check_program("git", "sync with a repository");})
+        .add("git", [] {return check_program("git", "sync with a repository");});
     const std::vector<x::app::Finding> findings = doctor.run();
     if (context.arguments.common.json) context.output << x::app::report_json(findings).dump(2) << '\n';
     else context.output << x::app::report_text(findings);
