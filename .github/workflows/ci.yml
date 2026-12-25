@@ -71,6 +71,14 @@ jobs:
         $hello = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}'
         $answer = $hello | & $env:SMOKE_EXE mcp
         if ($LASTEXITCODE -ne 0 -or "$answer" -notmatch "serverInfo") { throw "the MCP server did not answer: $answer" }
+        # An agent installed by npm is a claude.cmd: asked to declare the server
+        $bin = Join-Path $env:RUNNER_TEMP "agent bin"
+        New-Item -ItemType Directory -Force $bin | Out-Null
+        Set-Content (Join-Path $bin "claude.cmd") '@echo %*> "%~dp0asked.txt"'
+        $env:PATH = "$bin;$env:PATH"
+        Run "setup", "agents", "claude", "--yes"
+        $asked = Get-Content -Raw (Join-Path $bin "asked.txt")
+        if ($asked -notmatch "mcp add" -or $asked -notmatch "xsynapse") { throw "claude.cmd was not asked as expected: $asked" }
       windows-gui: gui
     secrets: inherit
 
