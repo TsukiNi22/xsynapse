@@ -21,7 +21,7 @@ What the unit tests cannot cover. Use a throwaway vault.
 12. Windows: the setup installs, the Start menu entry opens the window without a console, the icon and version show.
 13. Windows: SmartScreen warns once, `More info` then `Run anyway` starts the setup.
 14. Windows: accents print correctly in `cmd` and PowerShell, a vault in a folder with spaces opens.
-15. Windows: `setup agents` declares Claude Code, or prints the command when `claude` is a script.
+15. Windows: `setup agents` declares a Claude Code installed by npm (`claude.cmd`).
 16. A vault of some thousand notes never indexed: `gui` and `tty` answer keys while its notes appear; closing stops at once.
 17. `setup vectors tiny`: does Ollama load that community build? Not proven.
 18. Windows, AMD or Intel card without `nvidia-smi`: `setup vectors` proposes the model of its free video memory.

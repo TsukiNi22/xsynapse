@@ -27,14 +27,27 @@ File Description:
     #include <utils/utils.hpp>           // _nodiscard
     #include "xsynapse/ui/gui/texts.hpp" // xsynapse::gui::add_texts
     #include <x/design/Texts.hpp>        // x::design::Texts
+    #include <gtest/gtest.h>             // testing::Environment
     #include <QApplication>              // QApplication
     #include <QPushButton>               // QPushButton
     #include <QTimer>                    // QTimer
+    #include <memory>                    // std::unique_ptr
 
     //----------------------------------------------------------------//
     /* FUNCTION */
 
 namespace xsynapse::test { // namespace start
+
+inline std::unique_ptr<QApplication> application;
+
+// Destroyed when the tests end: left to the exit, it would clean the caches of Qt already destroyed there
+class Closing: public testing::Environment {
+    public:
+
+        void TearDown(void) override {application.reset();};
+};
+
+inline const testing::Environment* const closing = testing::AddGlobalTestEnvironment(new Closing);
 
 // One application for every test of the binary, without a display
 inline void start_application(void)
@@ -45,7 +58,7 @@ inline void start_application(void)
 
     if (QCoreApplication::instance() != nullptr) return;
     (void)qputenv("QT_QPA_PLATFORM", "offscreen");
-    static QApplication app(argc, argv);
+    application = std::make_unique<QApplication>(argc, argv);
 }
 
     //----------------------------------------------------------------//

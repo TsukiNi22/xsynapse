@@ -25,14 +25,17 @@
 
 ### Added
 
-- The Android application: the pages of the computer's vault on the shell of libx, paired by QR code. No note is kept on the phone.
+- The Android application: the computer's vault, paired by QR code.
+- The phone keeps no note.
 
 ## [0.6.0]
 
 ### Added
 
-- The web interface (`xsynapse serve`): the same three columns, one column on a phone, the graph in 2D and 3D.
-- Pairing of phones, browsers and remote agents by code or QR code; `xsynapse device` lists and revokes them.
+- The web interface (`xsynapse serve`): three columns, one on a phone.
+- Graph of the notes in 2D and 3D.
+- Pairing of phones, browsers and remote agents by code or QR code.
+- `xsynapse device` lists and revokes them.
 - Sharing through every way of libx (`xsynapse share`), each with its own ceiling of rights.
 - MCP over HTTPS for remote agents, each with its own key.
 
@@ -40,19 +43,22 @@
 
 ### Added
 
-- The window (`xsynapse gui`): vaults and folders, the note with its live preview, links, backlinks and a local graph.
-- Graph of the notes in 2D and 3D: filters by vault, folder, tag and text, depth around a note, pinned nodes, keyboard.
+- The window (`xsynapse gui`): vaults, folders, links and backlinks.
+- The note with its live preview, a local graph.
+- Graph of the notes in 2D and 3D, pinned nodes, keyboard.
+- Graph filters: vault, folder, tag, text, depth around a note.
 - Search palette, versions, trash, settings and the synchronisation of each vault.
 
 ## [0.4.0]
 
 ### Added
-- `xsynapse import`: an Obsidian vault read into a vault (front matter, tags, aliases, links, headings, attachments);
-  imported again, only changed sources are updated and notes edited since are left alone.
+- `xsynapse import`: reads an Obsidian vault (front matter, tags, links, headings, attachments).
+- Imported again, only changed sources are updated; notes edited since stay.
 - `xsynapse export`: the vault as a Markdown vault.
-- `xsynapse sync`: the git repository of a vault, commit after a minute without change, push on demand after the list
-  of what leaves and a search for secrets, conflicts settled by section, newest or by hand.
-  No text of a side is lost: renamed and deleted notes, two notes under one name and attachments keep both.
+- `xsynapse sync`: the git repository of a vault.
+- Commit after a minute without change; push on demand.
+- Before a push: list of what leaves, search for secrets.
+- Conflicts settled by section, newest or by hand, without losing a text.
 - `xsynapse vault clone`: a repository and the vaults it holds.
 
 ## [0.3.0]
@@ -68,12 +74,16 @@
 
 ### Added
 
-- Command line: `find`, `read`, `write`, `links`, `list`, `vault`, `history`, `trash`, `delete`, `rename`, `move`, `index`, `settings`, `doctor`, `completion`.
+- Note commands: `find`, `read`, `write`, `links`, `list`, `delete`, `rename`, `move`.
+- Vault commands: `vault`, `history`, `trash`, `index`, `settings`, `doctor`, `completion`.
 - Compact output when not read in a terminal; `--human` and `--json`.
 - MCP server on stdio with five tools: `find`, `read`, `write`, `links`, `list`.
 - A text already given in a session is not sent again, unless asked.
-- Rights per level (read, add, edit, admin) and per vault and folder; a ceiling per way.
-- `setup agents`: declares xsynapse in the AI agents of the computer, shows the change first, keeps a backup; `setup remove` undoes it. Goose and Continue: the text to paste is shown.
+- Rights: read, add, edit or admin, per vault and folder.
+- A ceiling of rights per way.
+- `setup agents`: declares xsynapse in the AI agents, with a backup.
+- The change is shown first; `setup remove` undoes it.
+- Goose and Continue: the text to paste is shown.
 
 ## [0.1.0]
 
