@@ -32,7 +32,7 @@ jobs:
 
   # Linux packages (each one installed in a clean container), the MinGW ones, the zip and the setup of Windows, the
   # setup run on a real Windows before anything is signed or published
-  # [windows] in the commit message builds and tests them all, nothing is published
+  # [windows] in the commit message builds and tests them all and the APK, nothing is published
   packages:
     needs: [decide, tests, windows-sync]
     if: needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[windows]')
@@ -77,7 +77,7 @@ jobs:
   # Signed with the key of the repository: without it no APK is built, an update signed by another key is refused
   android:
     needs: [decide, packages]
-    if: needs.decide.outputs.build == 'true'
+    if: needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[windows]')
     runs-on: ubuntu-latest
     env:
       KEYSTORE: ${{ secrets.XSYNAPSE_ANDROID_KEYSTORE }}
