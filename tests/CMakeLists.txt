@@ -11,7 +11,7 @@ if (NOT GTest_FOUND)
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googletest)
 endif()
-find_package(libx 0.7 CONFIG REQUIRED COMPONENTS testkit) # sandbox of the user folders
+find_package(libx 0.8 CONFIG REQUIRED COMPONENTS testkit) # sandbox of the user folders
 include(GoogleTest)
 
 # =========================

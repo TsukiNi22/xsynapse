@@ -9,47 +9,69 @@ on:
 permissions:
   contents: write
 
-# The package repository of libx is not in the CI images: added to every install (signatures checked)
 jobs:
   decide:
-    uses: TsukiNi22/libx/.github/workflows/x-decide.yml@v0.7.0
+    uses: TsukiNi22/libx/.github/workflows/x-decide.yml@v0.8.0
 
   lint:
     needs: decide
     if: needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch'
-    uses: TsukiNi22/libx/.github/workflows/x-lint.yml@v0.7.0
+    uses: TsukiNi22/libx/.github/workflows/x-lint.yml@v0.8.0
 
   tests:
     needs: decide
     if: needs.decide.outputs.ignore == 'false'
-    uses: TsukiNi22/libx/.github/workflows/x-unit-tests.yml@v0.7.0
+    uses: TsukiNi22/libx/.github/workflows/x-unit-tests.yml@v0.8.0
     with:
       dependencies: >-
-        --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1
         libx libx-db libx-as libx-ui-dev qt6-qtbase-gui dejavu-sans-fonts sqlite-devel libzstd-devel pcre2-devel
         json-devel tomlplusplus-devel openssl-devel gtest-devel git curl python3
       mingw-dependencies: >-
-        --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1
         mingw64-libx mingw64-libx-db json-devel tomlplusplus-devel mingw64-openssl mingw64-sqlite mingw64-zstd
         mingw64-pcre2 mingw64-qt6-qtbase python3
 
-  # Published only once the setup installs, runs and uninstalls on a real Windows
+  # Linux packages (each one installed in a clean container), the MinGW ones, the zip and the setup of Windows, the
+  # setup run on a real Windows before anything is signed or published
+  # [windows] in the commit message builds and tests them all, nothing is published
   packages:
-    needs: [decide, tests, windows-smoke]
-    if: needs.decide.outputs.build == 'true'
-    uses: TsukiNi22/libx/.github/workflows/x-packages.yml@v0.7.0
+    needs: [decide, tests, windows-sync]
+    if: needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[windows]')
+    uses: TsukiNi22/libx/.github/workflows/x-packages.yml@v0.8.0
     with:
+      publish: ${{ needs.decide.outputs.build == 'true' }}
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: XSYNAPSE_STABLE_RELEASE
       dependencies: >-
-        --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1
         libx libx-ui-dev sqlite-devel libzstd-devel pcre2-devel json-devel tomlplusplus-devel openssl-devel python3
+      debian-dependencies: libsqlite3-dev libzstd-dev libpcre2-dev
+      arch-dependencies: sqlite zstd pcre2
       packages: xsynapse
       mingw-packages: mingw64-xsynapse
       mingw-dependencies: >-
-        --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1
         mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-sqlite mingw64-zstd mingw64-pcre2
         mingw64-qt6-qtbase python3
+      windows-bundle: xsynapse.exe build/xsynapse-windows-x64.zip LICENSE THIRD_PARTY_NOTICES.md
+      windows-setup: |
+        name xsynapse
+        icon packaging/windows/xsynapse.ico
+        license LICENSE
+        shortcut xsynapse|gui
+        path
+      # A vault in a folder with a space and an accent, a note written then found, the MCP server
+      windows-smoke: |
+        function Run([string[]]$Arguments) {
+          $output = & $env:SMOKE_EXE @Arguments | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "xsynapse $Arguments failed ($LASTEXITCODE): $output" }
+          $output
+        }
+        Run "vault", "add", "smoke", (Join-Path $env:RUNNER_TEMP "smoke vault $([char]0xE9)")
+        Run "write", "# Smoke test`n== fact`nanswer: forty two"
+        $found = Run "find", "forty"
+        if ($found -notmatch "Smoke test") { throw "the note is not found: $found" }
+        $hello = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}'
+        $answer = $hello | & $env:SMOKE_EXE mcp
+        if ($LASTEXITCODE -ne 0 -or "$answer" -notmatch "serverInfo") { throw "the MCP server did not answer: $answer" }
+      windows-gui: gui
     secrets: inherit
 
   # Signed with the key of the repository: without it no APK is built, an update signed by another key is refused
@@ -70,7 +92,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: TsukiNi22/libx
-          ref: v0.7.0
+          ref: v0.8.0
           path: .libx
 
       - name: Build the application
@@ -96,9 +118,8 @@ jobs:
           path: build/assets/xsynapse.apk
           retention-days: 1
 
-  # The zip with every DLL and the setup of Windows, from a build of their own: nothing is published before them
-  # [windows] in the commit message runs this job and its test on Windows alone, nothing is published
-  windows-setup:
+  # wine has no git: the sync tests are built here and run on a real Windows by the job below
+  windows-tests:
     needs: [decide, tests]
     if: needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[windows]')
     runs-on: ubuntu-latest
@@ -113,29 +134,23 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: TsukiNi22/libx
-          ref: v0.7.0
+          ref: v0.8.0
           path: .libx
+
+      - name: Add the libx package source
+        shell: bash
+        run: bash .libx/ci/scripts/add-package-source.sh
 
       - name: Install the dependencies
         run: >-
-          dnf install -y '--repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch' '--setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini' '--setopt=universe-libx.gpgcheck=1' mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-sqlite mingw64-zstd
-          mingw64-pcre2 mingw64-qt6-qtbase openssl-libs python3 mingw32-nsis zip unzip
+          dnf install -y mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-sqlite mingw64-zstd
+          mingw64-pcre2 mingw64-qt6-qtbase python3 zip
 
-      - name: Build the program
-        shell: bash
-        env:
-          STABLE: ${{ needs.decide.outputs.stable }}
-        run: |
-          set -euo pipefail
-          cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DXSYNAPSE_STABLE_RELEASE="$STABLE"
-          cmake --build build --target xsynapse --parallel "$(nproc)"
-
-      # wine has no git: the sync tests are run on the real Windows, by the job below
       - name: Build the sync tests
         shell: bash
         run: |
           set -euo pipefail
-          cmake -S . -B build -DBUILD_TESTS=ON
+          cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DBUILD_TESTS=ON
           cmake --build build --target unit_tests --parallel "$(nproc)"
           bash .libx/ci/scripts/bundle-windows.sh build/tests/unit_tests.exe build/unit_tests.zip
 
@@ -147,43 +162,10 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Build the zip and the setup
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash .libx/ci/scripts/bundle-windows.sh xsynapse.exe build/xsynapse-windows-x64.zip LICENSE \
-            THIRD_PARTY_NOTICES.md
-          bash packaging/windows/make_setup.sh build/xsynapse-windows-x64.zip build/xsynapse-windows-x64-setup.exe
-
-      - name: Upload the zip and the setup
-        uses: actions/upload-artifact@v6
-        with:
-          name: compiled-packages-windows-setup
-          path: |
-            build/xsynapse-windows-x64.zip
-            build/xsynapse-windows-x64-setup.exe
-          if-no-files-found: error
-          retention-days: 1
-
-  # On a real Windows: nothing is published (packages, release) when the setup fails there
-  windows-smoke:
-    needs: windows-setup
+  windows-sync:
+    needs: windows-tests
     runs-on: windows-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Download the Windows packages
-        uses: actions/download-artifact@v7
-        with:
-          name: compiled-packages-windows-setup
-          path: dist
-
-      - name: Install, run, uninstall
-        shell: pwsh
-        run: packaging/windows/smoke.ps1 -Setup "$PWD/dist/xsynapse-windows-x64-setup.exe"
-        timeout-minutes: 5
-
       - name: Download the sync tests
         uses: actions/download-artifact@v7
         with:
@@ -202,15 +184,15 @@ jobs:
         timeout-minutes: 5
 
   release:
-    needs: [packages, android, windows-smoke]
+    needs: [packages, android]
     if: github.ref_type == 'tag'
-    uses: TsukiNi22/libx/.github/workflows/x-release.yml@v0.7.0
+    uses: TsukiNi22/libx/.github/workflows/x-release.yml@v0.8.0
     secrets:
       XSUITE_UPDATE_KEY: ${{ secrets.XSUITE_UPDATE_KEY }}
 
   docs:
     needs: decide
     if: needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch'
-    uses: TsukiNi22/libx/.github/workflows/x-docs.yml@v0.7.0
+    uses: TsukiNi22/libx/.github/workflows/x-docs.yml@v0.8.0
     with:
       exclude: dev

@@ -26,9 +26,9 @@ endif()
 # Requirement
 # =========================
 find_package(utils 5.0.0 CONFIG REQUIRED) # Check utils dependencies existance
-find_package(libx 0.7 CONFIG REQUIRED COMPONENTS app design security net web mcp term) # xsuite library
+find_package(libx 0.8 CONFIG REQUIRED COMPONENTS app design security net web mcp term) # xsuite library
 if(XSYNAPSE_GUI)
-    find_package(libx 0.7 CONFIG QUIET OPTIONAL_COMPONENTS ui) # Qt6 widgets of the window
+    find_package(libx 0.8 CONFIG QUIET OPTIONAL_COMPONENTS ui) # Qt6 widgets of the window
     if(NOT TARGET x::ui)
         message(STATUS "x::ui not found: xsynapse is built without the Qt window")
     endif()
@@ -208,12 +208,13 @@ set(SRC
 add_library(${TARGET}_core STATIC ${SRC_CORE})
 add_library(${TARGET}_front STATIC ${SRC_FRONT})
 add_executable(${TARGET} ${SRC})
-if(WIN32)
-    enable_language(RC)
-    # Icon, version and UTF-8 manifest of the .exe
-    configure_file(${CMAKE_SOURCE_DIR}/packaging/windows/xsynapse.rc.in ${CMAKE_BINARY_DIR}/xsynapse.rc @ONLY)
-    target_sources(${TARGET} PRIVATE ${CMAKE_BINARY_DIR}/xsynapse.rc)
-endif()
+include(${libx_CMAKE_DIR}/XWindows.cmake)
+# Icon, version and UTF-8 manifest of the .exe, nothing outside Windows
+x_windows_resources(${TARGET}
+    ICON packaging/windows/xsynapse.ico
+    DESCRIPTION "xsynapse - knowledge vault"
+    COPYRIGHT "MIT"
+)
 
 # =========================
 # Special Targets

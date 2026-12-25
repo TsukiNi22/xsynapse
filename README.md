@@ -44,7 +44,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | clang | C++20 | `clang` | `clang` |
 | CMake | 3.20 | `cmake` | `cmake` |
 | libutils | 5.0 | `libutils` | from sources |
-| libx | 0.7 | `libx` | from sources |
+| libx | 0.8 | `libx` | from sources |
 | SQLite (FTS5) | 3.35 | `sqlite-devel` | `libsqlite3-dev` |
 | Zstandard | 1.4 | `libzstd-devel` | `libzstd-dev` |
 | PCRE2 | 10 | `pcre2-devel` | `libpcre2-dev` |
@@ -115,6 +115,7 @@ Run `xsynapse-windows-x64-setup.exe`, or unzip `xsynapse-windows-x64.zip` anywhe
 
 - The setup adds its folder to `PATH`: new terminals find `xsynapse`.
 - It refuses a folder holding other files.
+- An update removes the files of the former version first.
 - Uninstalling keeps your vaults and settings.
 
 | Windows limit | What happens |
@@ -166,6 +167,7 @@ What needs a screen, a phone or an AI client: [manual tests](docs/dev/MANUAL-TES
 ## Workflows/Release
 ### Workflows
 - `ci.yml`: style, tests on Linux and Windows, packages, Android application, release, documentation
+- `[windows]` in a commit message: the packages are built and tested, nothing is published
 
 ### Pre-Release (unstable)
 Tag `vX.Y.Z-pre`.
