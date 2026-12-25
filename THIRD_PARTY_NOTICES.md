@@ -18,5 +18,5 @@ xsynapse is under the [MIT license](LICENSE). It uses:
 The Windows zip and setup ship these DLLs and their dependencies.
 Their `licenses/` folder holds the texts; `packages.txt` lists each DLL.
 
-[git](https://git-scm.com) (GPL-2.0) and [curl](https://curl.se) are run as programs of the system, never linked.
+[git](https://git-scm.com) (GPL-2.0) is run as a program of the system, never linked.
 An embedding model is served by a server the user installs (Ollama or any server of the same API): no model is shipped.
