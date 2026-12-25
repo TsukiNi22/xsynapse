@@ -733,21 +733,19 @@ xsynapse export &lt;folder&gt;            # as a Markdown vault</code></pre>
       <tr><td><code>web/app</code> <code>android</code></td><td><span data-lang="en">Web pages and the Android shell settings.</span><span data-lang="fr">Pages web et réglages de l'application Android.</span></td></tr>
     </tbody>
   </table></div>
-  <p><span data-lang="en">Sources are under <code>src/xsynapse</code>, headers under <code>include/xsynapse</code>, tests mirror them under <code>tests</code>. C++20 with clang++, libutils 5, libx 0.7, SQLite (FTS5), PCRE2, zstd; Qt 6 for the window.</span><span data-lang="fr">Les sources sont sous <code>src/xsynapse</code>, les en-têtes sous <code>include/xsynapse</code>, les tests les suivent sous <code>tests</code>. C++20 avec clang++, libutils 5, libx 0.7, SQLite (FTS5), PCRE2, zstd ; Qt 6 pour la fenêtre.</span></p>
+  <p><span data-lang="en">Sources are under <code>src/xsynapse</code>, headers under <code>include/xsynapse</code>, tests mirror them under <code>tests</code>. C++20 with clang++, libutils 5, libx 0.8, SQLite (FTS5), PCRE2, zstd; Qt 6 for the window.</span><span data-lang="fr">Les sources sont sous <code>src/xsynapse</code>, les en-têtes sous <code>include/xsynapse</code>, les tests les suivent sous <code>tests</code>. C++20 avec clang++, libutils 5, libx 0.8, SQLite (FTS5), PCRE2, zstd ; Qt 6 pour la fenêtre.</span></p>
 <pre data-title="Build"><code>cmake -S . -B build
 cmake --build build --parallel 2</code></pre>
 <pre data-title="Unit tests"><code>cmake -S . -B build -DBUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build</code></pre>
   <h3><span data-lang="en">Windows</span><span data-lang="fr">Windows</span></h3>
-  <p><span data-lang="en">Cross build from Linux with MinGW g++. The setup (NSIS) is made from the portable zip, which gets the licence of every shipped DLL. The release waits for a job that installs, runs and uninstalls the setup on Windows.</span><span data-lang="fr">Compilation croisée depuis Linux avec g++ MinGW. L'installateur (NSIS) est fait à partir du zip portable, qui reçoit la licence de chaque DLL livrée. La publication attend un travail qui installe, lance et désinstalle le programme sous Windows.</span></p>
+  <p><span data-lang="en">Cross build from Linux with MinGW g++. The setup is the NSIS installer of libx, made from the portable zip with its DLLs and their licences. Nothing is published before it installs, updates and uninstalls on Windows.</span><span data-lang="fr">Compilation croisée depuis Linux avec MinGW g++. L'installateur est celui de libx (NSIS), fait à partir du zip portable avec ses DLL et leurs licences. Rien n'est publié avant qu'il s'installe, se mette à jour et se désinstalle sous Windows.</span></p>
 <pre data-title="Cross build"><code>cmake -S . -B build-windows -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake
 cmake --build build-windows --parallel 2</code></pre>
   <div class="table-wrap"><table>
     <thead><tr><th scope="col"><span data-lang="en">File</span><span data-lang="fr">Fichier</span></th><th scope="col"><span data-lang="en">Role</span><span data-lang="fr">Rôle</span></th></tr></thead>
     <tbody>
-      <tr><td><code>packaging/windows/make_setup.sh</code></td><td><span data-lang="en">Licences and setup.</span><span data-lang="fr">Licences et installateur.</span></td></tr>
-      <tr><td><code>packaging/windows/smoke.ps1</code></td><td><span data-lang="en">Test on a real Windows.</span><span data-lang="fr">Essai sur un vrai Windows.</span></td></tr>
       <tr><td><code>packaging/windows/wine_check.sh</code></td><td><span data-lang="en">Run through wine without the MinGW sysroot.</span><span data-lang="fr">Lancement avec wine sans le sysroot MinGW.</span></td></tr>
     </tbody>
   </table></div>
