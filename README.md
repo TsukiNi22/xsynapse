@@ -162,6 +162,12 @@ cmake --build build --parallel $(nproc)
 ctest --test-dir build
 ```
 
+Speed and answer size on a generated vault (`--help` for its options):
+
+```bash
+python3 bench/vault_bench.py --notes 2000   # the program built at the root
+```
+
 What needs a screen, a phone or an AI client: [manual tests](docs/dev/MANUAL-TESTS.md).
 
 ## Workflows/Release

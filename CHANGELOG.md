@@ -9,6 +9,7 @@
 - CI workflows: lint, unit tests, packages, release, documentation, Android application.
 - Technical documentation and project graph in `docs/`.
 - A test that measures what an answer costs an agent.
+- `bench/vault_bench.py`: time and answer size of the commands on a generated vault.
 - `xsynapse rights`: what the agents of this computer may do on each vault.
 - `xsynapse mcp --in <vault[/folder]>`: an MCP server bound to one vault.
 - `--json` on `read`, `links`, `list` and `vault list`.
