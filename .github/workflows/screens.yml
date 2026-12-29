@@ -1,0 +1,89 @@
+name: Screens
+
+# Pictures of every screen of the window, the web pages and the terminal interface, to look at them: run by hand
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/tsukini22/unit-tests:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Checkout the CI scripts of libx
+        uses: actions/checkout@v5
+        with:
+          repository: TsukiNi22/libx
+          ref: v0.8.0
+          path: .libx
+
+      - name: Add the libx package source
+        run: bash .libx/ci/scripts/add-package-source.sh
+
+      - name: Install the dependencies
+        run: |
+          dnf install -y libx libx-db libx-as libx-ui-dev qt6-qtbase-gui dejavu-sans-fonts sqlite-devel libzstd-devel \
+            pcre2-devel json-devel tomlplusplus-devel openssl-devel gtest-devel git curl python3 python3-pip chromium \
+            xorg-x11-server-Xvfb xorg-x11-xauth xterm xdotool ImageMagick glibc-langpack-en glibc-langpack-fr \
+            google-noto-color-emoji-fonts google-noto-sans-cjk-vf-fonts
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON -DXSYNAPSE_SHOTS=ON
+          cmake --build build --target xsynapse shots_window --parallel "$(nproc)"
+
+      - name: Window
+        run: |
+          set -euo pipefail
+          mkdir -p shots
+          export HOME="$RUNNER_TEMP/demo"
+          python3 tests/shots/demo.py "$PWD/xsynapse" "$HOME/notes"
+          for language in en fr; do
+            if [[ $language == fr ]]; then export LANG=fr_FR.UTF-8; else export LANG=en_US.UTF-8; fi
+            for theme in light dark; do
+              for size in 800x600 1600x1000; do
+                xvfb-run -a -s '-screen 0 2560x1440x24' build/tests/shots_window shots \
+                  "gui-$size-$theme-$language" "$theme" "${size%x*}" "${size#*x}"
+              done
+            done
+            HOME="$RUNNER_TEMP/empty-$language" xvfb-run -a -s '-screen 0 2560x1440x24' build/tests/shots_window shots \
+              "gui-900x640-light-$language" light 900 640 empty
+          done
+        timeout-minutes: 10
+
+      - name: Web pages
+        if: always()
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/demo" LANG=C.UTF-8
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet playwright
+          "$RUNNER_TEMP/venv/bin/python" tests/shots/web.py "$PWD/xsynapse" shots /usr/bin/chromium-browser
+        timeout-minutes: 10
+
+      - name: Terminal
+        if: always()
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/demo" LANG=C.UTF-8 LC_ALL=C.UTF-8
+          xvfb-run -a -s '-screen 0 2560x1440x24' bash tests/shots/terminal.sh "$PWD/xsynapse" shots
+        timeout-minutes: 8
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: screens
+          path: shots/
+          retention-days: 3

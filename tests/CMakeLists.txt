@@ -74,6 +74,13 @@ endif()
 add_executable(unit_tests ${SRC_TESTS})
 set_target_properties(unit_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}) # not the sources
 
+# Pictures of the window, to look at it (-DXSYNAPSE_SHOTS=ON): no test
+if(XSYNAPSE_SHOTS AND XSYNAPSE_GUI AND TARGET x::ui)
+	add_executable(shots_window shots/window.cpp)
+	target_link_libraries(shots_window PRIVATE ${TARGET}_front)
+	set_target_properties(shots_window PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+endif()
+
 # =========================
 # Dependencies
 # =========================
