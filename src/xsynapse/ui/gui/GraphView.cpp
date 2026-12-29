@@ -234,11 +234,10 @@ void xsynapse::gui::GraphView::paintNames_(QPainter& painter, const std::vector<
     const QFontMetricsF metrics(painter.font());
     std::vector<QRectF> taken;
     // Who keeps its name when two would cover each other: the pointed one, the note read, then the most linked
-    const auto rank = [this](const std::size_t i) {
-        return std::tuple(i == this->_hovered, i == this->_selected, this->_graph.nodes[i].degree);
-    };
-
-    std::ranges::stable_sort(named, [&rank](const std::size_t a, const std::size_t b) {return rank(a) > rank(b);});
+    std::ranges::stable_sort(named, [this](const std::size_t a, const std::size_t b) {
+        return std::tuple(a == this->_hovered, a == this->_selected, this->_graph.nodes[a].degree)
+            > std::tuple(b == this->_hovered, b == this->_selected, this->_graph.nodes[b].degree);
+    });
     painter.setPen(x::ui::Theme::color(x::design::Color::Text));
     for (const std::size_t i: named) {
         const double radius = std::clamp(this->radiusOf_(i) * places[i].scale, 2.0, 30.0);
