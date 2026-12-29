@@ -86,7 +86,7 @@ TEST(Api, SaveNeedsWhatWasLoaded)
     Page page;
     const x::net::Response note = page.ask("GET", "/api/note", "vault=work&path=" + page.open, OWNER);
     const std::string source = x::app::Value::parse(note.body).at("source");
-    const x::app::Value stale = {{"vault", "work"}, {"path", page.open}, {"source", source}, {"loaded", "other"}};
+    const x::app::Value stale = {{"vault", "work"}, {"path", page.open}, {"source", source + "\nother\n"}, {"loaded", "other"}};
     const x::app::Value good = {{"vault", "work"}, {"path", page.open}, {"source", source + "\nmore\n"}, {"loaded", source}};
 
     EXPECT_EQ(page.ask("POST", "/api/save", "", OWNER, stale.dump()).status, 409);

@@ -38,9 +38,9 @@ File Description:
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QMetaObject>
-#include <QSettings>
 #define _Exception
 #include <functional>
+#include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
 #include <algorithm>

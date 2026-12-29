@@ -167,7 +167,8 @@ int main(int argc, char** argv)
         return KO;
     }
     x::design::Texts texts{x::design::system_language()};
-    const Run run{argv[1], argv[2], &texts};
+    // Five places in a fixed order, asked by the workflow alone
+    const Run run{argv[1], argv[2], &texts}; // xstyle: ignore LU-ARGS
 
     xsynapse::gui::add_texts(texts);
     x::ui::Theme::apply(app, x::design::parse_mode(argv[3]));

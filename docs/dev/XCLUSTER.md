@@ -49,7 +49,8 @@ Bound to a project: add `"--in", "<vault>"` or `"--in", "<vault>/<folder>"`.
 
 - `--mode`: `auto`, `exact`, `grep`, `fuzzy`, `rank`, `meaning`, `all`. `--in` takes a `,` list.
 - Refs: `k3f9` (a note, 4 characters of `a-z0-9`), `k3f9.2`, `k3f9.1-3`.
-- `write --ref`: `k3f9` adds sections, `k3f9.2` replaces one, `k3f9.2+` appends. No `--ref`: new note.
+- `write --ref`: `k3f9` adds sections, `k3f9.2` replaces one (`--` as text removes it), `k3f9.2+` appends.
+  No `--ref`: new note.
 - `write --text -` reads the text from the input. A title that exists is refused, with its ref.
 - Exit: 0 done, 1 `find` without a hit, 255 error (`error: <what>: <info>` on stderr).
 
@@ -120,7 +121,7 @@ xcluster stores and applies it; xsynapse reads none of it.
 Estimates at 4 characters by token, never measured on a running server.
 
 - At start: the 5 tool definitions, about 260 (the test bounds them to 500).
-- Inject nothing of a vault. At most the rule of `setup` (3 lines) or one line: name, tools.
+- Inject nothing of a vault. At most the rule of `setup` (6 lines) or one line: name, tools.
 - 5 hits about 90; a long note answers its outline, sections are then read by ref.
 
 ## Safety

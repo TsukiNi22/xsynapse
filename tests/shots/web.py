@@ -5,8 +5,9 @@ import re
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Page, sync_playwright
 
 PORT = 47610
 BASE = f"http://127.0.0.1:{PORT}/"
@@ -26,13 +27,13 @@ def serve(program: str) -> tuple[subprocess.Popen, str]:
 class Pictures:
     """The pictures of one page: what failed is told, the others are still taken."""
 
-    def __init__(self, page, folder: str, prefix: str):
+    def __init__(self, page: Page, folder: str, prefix: str):
         self.page = page
         self.folder = folder
         self.prefix = prefix
         self.failed = []
 
-    def take(self, name: str, steps=None) -> None:
+    def take(self, name: str, steps: Callable[[], object] | None = None) -> None:
         try:
             if steps:
                 steps()
@@ -100,9 +101,8 @@ def walk(shots: Pictures) -> None:
     shots.take("18-graph", lambda: (page.locator('#views button[data-choice="graph"]').click(), time.sleep(2)))
     page.goto(BASE)
     time.sleep(1)
-    note(shots, "Release checklist")
-    time.sleep(0.5)
-    shots.take("19-offline", lambda: (page.context.set_offline(True), page.evaluate("xs.refresh()"), time.sleep(1)))
+    shots.take("19-offline", lambda: (note(shots, "Release checklist"), time.sleep(0.5), page.context.set_offline(True),
+                                      page.evaluate("xs.refresh()"), time.sleep(1)))
     page.context.set_offline(False)
 
 def main() -> int:

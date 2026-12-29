@@ -166,5 +166,5 @@ TEST(Agents, ShowsTheTextToPasteInYamlSettings)
 
 TEST(Agents, TheRuleIsShort)
 {
-    EXPECT_LE(std::ranges::count(xsynapse::setup::rule_text(), '\n'), 5);
+    EXPECT_LE(std::ranges::count(xsynapse::setup::rule_text(), '\n'), 8); // six lines and the two markers
 }

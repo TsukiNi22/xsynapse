@@ -8,8 +8,11 @@ from pathlib import Path
 def run(program: str, arguments: list[str], text: str = "") -> None:
     subprocess.run([program, *arguments], input=text, text=True, check=True, stdout=subprocess.DEVNULL)
 
-def write(program: str, place: str, text: str) -> None:
-    run(program, ["write", "-", "--in", place], text)
+def write(program: str, place: str, text: str) -> str:
+    """The id of the note written, from the answer `ok <id>`."""
+    done = subprocess.run([program, "write", "-", "--in", place], input=text, text=True, check=True, stdout=subprocess.PIPE)
+
+    return done.stdout.split()[1]
 
 def main() -> int:
     program = sys.argv[1]
@@ -17,7 +20,7 @@ def main() -> int:
 
     run(program, ["vault", "add", "work", str(folder / "work")])
     run(program, ["vault", "add", "personal", str(folder / "personal")])
-    write(program, "work/projects", "# Release checklist #release #process\n"
+    checklist = write(program, "work/projects", "# Release checklist #release #process\n"
           "== rule\nbranch: main only, tag after a green build\n++\n"
           "Every package is installed in a clean container before the release is announced. "
           "See [[Une très longue note]] and [[Not written yet]].\n"
@@ -38,7 +41,7 @@ def main() -> int:
     write(program, "personal/trips", "# Voyage à Kyōto — 京都 #voyage\n== fact\nquand: printemps")
     write(program, "work", "# Old idea\n== fact\nkept: no")
     run(program, ["delete", "Old idea"])
-    run(program, ["write", "== fact\nchannel: stable and pre-release", "--ref", "Release checklist"])
+    run(program, ["write", "== fact\nchannel: stable and pre-release", "--ref", checklist])
     return 0
 
 if __name__ == "__main__":

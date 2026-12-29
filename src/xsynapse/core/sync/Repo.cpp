@@ -19,8 +19,8 @@ File Description:
 
 #define _Exception
 #include <utils/utils.hpp>
-#include "xsynapse/core/note/format.hpp"
 #include "xsynapse/core/vault/places.hpp"
+#include "xsynapse/core/note/format.hpp"
 #include "xsynapse/core/sync/Repo.hpp"
 #include <x/app/process/Command.hpp>
 #include <x/app/system.hpp>

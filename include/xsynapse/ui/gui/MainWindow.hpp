@@ -38,8 +38,8 @@ File Description:
     #include <x/design/Texts.hpp>               // x::design::Texts
     #include <QStackedWidget>                   // QStackedWidget
     #include <QCloseEvent>                      // QCloseEvent
-    #include <QSplitter>                        // QSplitter
     #include <functional>                       // std::function
+    #include <QSplitter>                        // QSplitter
     #include <QTabBar>                          // QTabBar
     #include <QWidget>                          // QWidget
     #include <QTimer>                           // QTimer

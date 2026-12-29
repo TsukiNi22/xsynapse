@@ -19,8 +19,8 @@ File Description:
 
 #define _Exception
 #include <utils/utils.hpp>
-#include "xsynapse/core/note/format.hpp"
 #include "xsynapse/core/settings/Settings.hpp"
+#include "xsynapse/core/note/format.hpp"
 #include "xsynapse/ui/web/Gate.hpp"
 #include <x/security/crypto/bytes.hpp>
 #include <x/security/crypto/hash.hpp>
