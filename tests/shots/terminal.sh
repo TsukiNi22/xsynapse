@@ -19,8 +19,9 @@ pictures()
         foreground=black
     fi
     "$program" settings theme "$theme" > /dev/null
+    # xterm drops the keys xdotool sends to a window unless it allows sent events
     LANG=$locale LC_ALL=$locale xterm -geometry "$size+0+0" -fa 'DejaVu Sans Mono' -fs 11 -bg "$background" -fg "$foreground" \
-        -title shots -e "$program" tty &
+        +sb -xrm 'XTerm*allowSendEvents: true' -title shots -e "$program" tty &
     pid=$!
     sleep 3
     window=$(xdotool search --name shots | head -n 1)
@@ -45,6 +46,11 @@ pictures()
     take 09-keys Escape question
     take 10-delete Escape d
     take 11-rename Escape r
+    # The same picture before and after the keys: they did not arrive
+    if cmp -s <(convert "$folder/$prefix-01-start.png" rgb:-) <(convert "$folder/$prefix-05-graph.png" rgb:-); then
+        echo "terminal.sh: $prefix did not react to the keys" >&2
+        exit 1
+    fi
     xdotool key --window "$window" Escape q
     sleep 1
     kill "$pid" 2> /dev/null || true # the xterm started above, when q did not end it
