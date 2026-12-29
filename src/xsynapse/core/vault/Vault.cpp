@@ -322,12 +322,7 @@ std::string xsynapse::vault::Vault::pathFor(const xsynapse::note::Note& note, st
     std::error_code error;
 
     // Below the usual limit of a file name, cut between two characters
-    if (name.size() > 80) {
-        std::size_t end = 80;
-        while (end > 0 && (static_cast<unsigned char>(name[end]) & 0xc0) == 0x80)
-            --end;
-        name.resize(end);
-    }
+    name.resize(xsynapse::note::cut_text(name, 80).size());
     std::string relative = prefix + name + ".syn";
     if (std::filesystem::exists(this->file(relative), error)) relative = prefix + name + "-" + note.id + ".syn";
     return relative;

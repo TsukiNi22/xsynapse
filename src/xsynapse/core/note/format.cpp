@@ -108,7 +108,11 @@ static xsynapse::note::Section read_section_line(std::string_view line, const st
 
 std::string xsynapse::note::unescape_line(std::string_view line)
 {
-    if (line.starts_with('\\')) line.remove_prefix(1);
+    // Only where escape_body() puts one: a "\frac" typed by hand keeps its backslash
+    if (line.starts_with('\\')) {
+        const std::string_view rest = line.substr(1);
+        if (rest.starts_with(SECTION_MARK) || rest.starts_with("++") || rest.starts_with('\\')) line = rest;
+    }
     return std::string(line);
 }
 
@@ -122,6 +126,16 @@ std::string xsynapse::note::trim_body(std::string_view body)
     while (!result.empty() && (result.back() == '\n' || result.back() == ' ' || result.back() == '\t'))
         result.pop_back();
     return result;
+}
+
+std::string_view xsynapse::note::cut_text(std::string_view text, const std::size_t most)
+{
+    if (text.size() <= most) return text;
+    std::size_t end = most;
+
+    while (end > 0 && (static_cast<unsigned char>(text[end]) & 0xc0) == 0x80)
+        --end;
+    return text.substr(0, end);
 }
 
 std::string xsynapse::note::escape_body(std::string_view body)

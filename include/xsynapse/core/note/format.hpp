@@ -46,6 +46,8 @@ _nodiscard std::string escape_body(std::string_view body);
 _nodiscard std::string unescape_line(std::string_view line);
 // Trailing empty lines and '\r' removed
 _nodiscard std::string trim_body(std::string_view body);
+// The first `most` bytes of an UTF-8 text at most, never half a character
+_nodiscard std::string_view cut_text(std::string_view text, const std::size_t most);
 
 } // namespace end
 

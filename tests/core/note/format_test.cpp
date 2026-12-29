@@ -22,6 +22,7 @@ File Description:
 #include "xsynapse/core/note/format.hpp"
 #include <gtest/gtest.h>
 #include <string_view>
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -75,6 +76,29 @@ TEST(Format, EscapesLinesThatLookLikeMarkers)
     ASSERT_EQ(back.sections.size(), 1u);
     EXPECT_EQ(back.sections[0].brief, section.brief);
     EXPECT_EQ(back.sections[0].detail, section.detail);
+}
+
+// Only what escape_body() added is taken back: typed by hand, a backslash stays
+TEST(Format, KeepsABackslashTypedByHand)
+{
+    const xsynapse::note::Note note = xsynapse::note::parse("syn 1\nid abcd\n@@ 1 math\n\\frac{a}{b}\n\\@@ marker\n");
+
+    ASSERT_EQ(note.sections.size(), 1u);
+    EXPECT_EQ(note.sections[0].brief, "\\frac{a}{b}\n@@ marker");
+}
+
+TEST(Format, CutsBetweenCharacters)
+{
+    // 1, 2, 3 and 4 bytes, then a combining accent
+    const std::string text = "a\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80" "e\xCC\x81";
+    const std::vector<std::size_t> starts = {0, 1, 3, 6, 10, 11, 13};
+
+    for (std::size_t most = 0; most <= text.size(); ++most) {
+        const std::string_view cut = xsynapse::note::cut_text(text, most);
+        EXPECT_LE(cut.size(), most);
+        EXPECT_NE(std::ranges::find(starts, cut.size()), starts.end()) << most;
+    }
+    EXPECT_EQ(xsynapse::note::cut_text(text, 100), text);
 }
 
 TEST(Format, KeepsTheNumbersOfRemovedSections)

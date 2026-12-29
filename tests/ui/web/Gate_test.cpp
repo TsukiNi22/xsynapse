@@ -105,4 +105,6 @@ TEST(Gate, DeviceNameIsOneShortLine)
     EXPECT_EQ(xsynapse::web::device_name("Phone\nAndroid"), "PhoneAndroid");
     EXPECT_EQ(xsynapse::web::device_name("\t\n"), "device");
     EXPECT_EQ(xsynapse::web::device_name(std::string(100, 'a')).size(), 40u);
+    // 39 bytes then a character of 2: left out whole
+    EXPECT_EQ(xsynapse::web::device_name(std::string(39, 'a') + "\xC3\xA9"), std::string(39, 'a'));
 }

@@ -64,6 +64,55 @@ TEST(Operations, RefusesToSaveOverANewerText)
     EXPECT_EQ(world.vault().load(path).sections[0].brief, "two jobs");
 }
 
+TEST(Operations, AcceptsTheSameSaveSentAgain)
+{
+    xsynapse::test::World world;
+    const std::string path = world.note("", "Build", "one job");
+    xsynapse::index::Indexes indexes = indexes_of(world);
+    xsynapse::index::Index& index = *indexes.front();
+    const std::string loaded = xsynapse::edit::note_source(index, path);
+    const std::string text = loaded + "@@ 9 more\ntwo jobs\n";
+
+    xsynapse::edit::save_source(index, path, text, loaded, "me");
+    EXPECT_NO_THROW(xsynapse::edit::save_source(index, path, text, loaded, "me"));
+    EXPECT_EQ(world.vault().load(path).sections.size(), 2u);
+}
+
+// From 1 byte to 1 MB: what is read back is what was sent
+TEST(Operations, KeepsEveryByteOfAText)
+{
+    xsynapse::test::World world;
+    const std::string path = world.note("", "Build", "one job");
+    xsynapse::index::Indexes indexes = indexes_of(world);
+    xsynapse::index::Index& index = *indexes.front();
+    const std::string mixed = "\xC3\xA9 \xE2\x82\xAC \xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x92\xBB e\xCC\x81 \\frac{a}{b}\n@@ not a section\n++ not a detail\n";
+    std::string large;
+
+    while (large.size() < 1'000'000)
+        large += mixed;
+    for (const std::string& body: {std::string("x"), mixed, large}) {
+        const std::string loaded = xsynapse::edit::note_source(index, path);
+        const std::string head = loaded.substr(0, loaded.find("@@ 1"));
+
+        xsynapse::edit::save_source(index, path, head + "@@ 1 \n" + xsynapse::note::escape_body(body), loaded, "me");
+        EXPECT_EQ(world.vault().load(path).sections[0].brief, xsynapse::note::trim_body(body));
+    }
+}
+
+TEST(Operations, RefusesLinesItWouldLose)
+{
+    xsynapse::test::World world;
+    const std::string path = world.note("", "Build", "one job");
+    xsynapse::index::Indexes indexes = indexes_of(world);
+    xsynapse::index::Index& index = *indexes.front();
+    const std::string loaded = xsynapse::edit::note_source(index, path);
+    std::string text = loaded;
+
+    text.insert(text.find("@@ 1"), "typed above the first section\n");
+    EXPECT_THROW(xsynapse::edit::save_source(index, path, text, loaded, "me"), utils::exception::IException);
+    EXPECT_EQ(xsynapse::edit::note_source(index, path), loaded);
+}
+
 TEST(Operations, RenamesKeepingTheOldTitle)
 {
     xsynapse::test::World world;

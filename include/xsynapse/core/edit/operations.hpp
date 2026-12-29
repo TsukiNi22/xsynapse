@@ -56,7 +56,9 @@ std::string create_note(const xsynapse::index::Indexes& indexes, xsynapse::index
 _nodiscard std::string note_source(const xsynapse::index::Index& index, std::string_view path);
 /*
  * `loaded`: what note_source() gave to the editor.
- * Throws Override: changed on disk since, Parser, InvalidArgument: the id changed
+ * Sent again after it was done, it succeeds.
+ * Throws Override: changed on disk since, Parser (also: a line that would be lost),
+ * InvalidArgument: the id changed
 */
 void save_source(xsynapse::index::Index& index, std::string_view path, std::string_view text,
     std::string_view loaded, std::string_view author);

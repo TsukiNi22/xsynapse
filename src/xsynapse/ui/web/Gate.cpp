@@ -19,6 +19,7 @@ File Description:
 
 #define _Exception
 #include <utils/utils.hpp>
+#include "xsynapse/core/note/format.hpp"
 #include "xsynapse/core/settings/Settings.hpp"
 #include "xsynapse/ui/web/Gate.hpp"
 #include <x/security/crypto/bytes.hpp>
@@ -50,10 +51,9 @@ std::string xsynapse::web::device_name(std::string_view name)
 {
     std::string kept;
 
-    for (const char c: name) {
-        if (kept.size() >= NAME_LENGTH) break;
+    for (const char c: name)
         if (static_cast<unsigned char>(c) >= ' ' && c != '\x7f') kept += c;
-    }
+    kept.resize(xsynapse::note::cut_text(kept, NAME_LENGTH).size());
     if (kept.find_first_not_of(' ') == std::string::npos) return "device";
     return kept;
 }

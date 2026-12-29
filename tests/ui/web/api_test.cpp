@@ -91,6 +91,21 @@ TEST(Api, SaveNeedsWhatWasLoaded)
 
     EXPECT_EQ(page.ask("POST", "/api/save", "", OWNER, stale.dump()).status, 409);
     EXPECT_EQ(page.ask("POST", "/api/save", "", OWNER, good.dump()).status, 200);
+    // Its answer lost, the same is sent again
+    EXPECT_EQ(page.ask("POST", "/api/save", "", OWNER, good.dump()).status, 200);
+}
+
+TEST(Api, ANoteAskedTwiceIsMadeOnce)
+{
+    Page page;
+    const x::app::Value made = {{"vault", "work"}, {"title", "Once"}, {"folder", ""}, {"request", "r1"}};
+    const x::app::Value other = {{"vault", "work"}, {"title", "Once"}, {"folder", ""}, {"request", "r2"}};
+    const x::net::Response first = page.ask("POST", "/api/new", "", OWNER, made.dump());
+    const x::net::Response again = page.ask("POST", "/api/new", "", OWNER, made.dump());
+
+    EXPECT_EQ(first.status, 200);
+    EXPECT_EQ(again.body, first.body);
+    EXPECT_NE(page.ask("POST", "/api/new", "", OWNER, other.dump()).body, first.body);
 }
 
 TEST(Api, ChangesFollowTheLevel)

@@ -25,6 +25,7 @@ File Description:
 #include <optional>
 #include <utility>
 #include <array>
+#include <deque>
 
 static std::string text(const x::app::Value& body, const char* key)
 {
@@ -50,6 +51,11 @@ static x::app::Value save(const xsynapse::web::Call& call, const x::app::Value& 
     return {{"vault", index.vault().name()}, {"path", path}};
 }
 
+// The last notes made, by request: one sent again (its answer lost) makes no second note.
+// Read and written under the lock of the site
+static std::deque<std::pair<std::string, std::string>> MADE;
+static constexpr std::size_t MOST_MADE = 64;
+
 static x::app::Value create(const xsynapse::web::Call& call, const x::app::Value& body)
 {
     xsynapse::index::Index& index = xsynapse::web::index_named(call, text(body, "vault"));
@@ -57,8 +63,17 @@ static x::app::Value create(const xsynapse::web::Call& call, const x::app::Value
     const std::string folder = asked.empty() ? "" : xsynapse::vault::safe_folder(asked);
 
     xsynapse::web::require_level(call, xsynapse::access::Level::Add, index.vault().name(), folder);
+    const std::string request = text(body, "request");
+    const std::string key = call.visitor.actor.name + '\n' + index.vault().name() + '\n' + folder + '\n'
+        + text(body, "title") + '\n' + request;
+
+    for (const auto &[known, made]: MADE)
+        if (!request.empty() && known == key && index.note(made))
+            return {{"vault", index.vault().name()}, {"path", made}};
     const std::string path = xsynapse::edit::create_note(call.service.indexes(), index, text(body, "title"),
         folder, call.visitor.actor.name);
+    MADE.emplace_back(key, path);
+    if (MADE.size() > MOST_MADE) MADE.pop_front();
     return {{"vault", index.vault().name()}, {"path", path}};
 }
 

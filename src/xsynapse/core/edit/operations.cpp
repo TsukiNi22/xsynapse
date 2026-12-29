@@ -27,6 +27,7 @@ File Description:
 #include <algorithm>
 #include <optional>
 #include <memory>
+#include <array>
 
 static void refuse(const utils::exception::InternalCode code, const std::string& reason)
 {
@@ -39,6 +40,39 @@ static std::string whole_text(xsynapse::note::Note note)
     for (xsynapse::note::Section& section: note.sections)
         section.place = xsynapse::note::Place::Inline;
     return xsynapse::note::serialize(note);
+}
+
+// parse() skips what it does not know before the first section: an edit must not lose it
+static void refuse_lost_lines(std::string_view text)
+{
+    static constexpr std::array<std::string_view, 8> KEYS = {"id", "title", "tags", "aliases", "made", "edit", "source", "next"};
+    std::size_t number = 1;
+
+    for (std::size_t start = text.find('\n'); start != std::string_view::npos; start = text.find('\n', start)) {
+        const std::string_view rest = text.substr(++start);
+        const std::string_view line = rest.substr(0, rest.find('\n'));
+        ++number;
+        if (line.starts_with("@@ ")) return; // the sections begin
+        if (line.find_first_not_of(" \t\r") == std::string_view::npos) continue;
+        const std::size_t space = line.find(' ');
+        if (space == std::string_view::npos || std::ranges::find(KEYS, line.substr(0, space)) == KEYS.end())
+            refuse(utils::exception::InternalCode::Parser, "line " + std::to_string(number)
+                + " would be lost: text goes under a section line (\"@@ 1 name\")");
+    }
+}
+
+// The same save sent again, its answer lost: the note already holds this text
+static bool holds(const xsynapse::note::Note& current, std::string_view text)
+{
+    try {
+        xsynapse::note::Note sent = xsynapse::note::parse(text);
+        sent.next = std::max(sent.next, current.next);
+        sent.edited = current.edited;
+        sent.editedBy = current.editedBy;
+        return whole_text(sent) == whole_text(current);
+    } catch (const utils::exception::IException&) {
+        return false; // not a note: the conflict is told
+    }
 }
 
 static std::string folder_part(std::string_view path)
@@ -106,8 +140,14 @@ void xsynapse::edit::save_source(xsynapse::index::Index& index, std::string_view
     const xsynapse::note::Note current = vault.load(path);
 
     if (text == loaded) return;
-    if (whole_text(current) != loaded)
+    if (whole_text(current) != loaded) {
+        if (holds(current, text)) {
+            index.update(path);
+            return;
+        }
         refuse(utils::exception::InternalCode::Override, std::string(path) + " changed since it was opened: open it again");
+    }
+    refuse_lost_lines(text);
     xsynapse::note::Note note = xsynapse::note::parse(text);
     if (note.id != current.id) refuse(utils::exception::InternalCode::InvalidArgument, "the id of a note never changes: " + current.id);
     // A section number is never given twice

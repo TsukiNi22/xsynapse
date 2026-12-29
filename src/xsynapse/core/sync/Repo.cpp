@@ -19,6 +19,7 @@ File Description:
 
 #define _Exception
 #include <utils/utils.hpp>
+#include "xsynapse/core/note/format.hpp"
 #include "xsynapse/core/vault/places.hpp"
 #include "xsynapse/core/sync/Repo.hpp"
 #include <x/app/process/Command.hpp>
@@ -91,7 +92,7 @@ std::string xsynapse::sync::Repo::check(const std::vector<std::string>& argument
     for (const std::string& argument: arguments)
         command += " " + argument;
     throw utils::exception::ErrorException(utils::exception::InternalCode::Read,
-        "git" + command + " failed (" + std::to_string(done.code) + ")\n" + said.output.substr(0, 600));
+        "git" + command + " failed (" + std::to_string(done.code) + ")\n" + std::string(xsynapse::note::cut_text(said.output, 600)));
 }
 
 std::optional<std::string> xsynapse::sync::Repo::show(std::string_view revision, std::string_view path) const
