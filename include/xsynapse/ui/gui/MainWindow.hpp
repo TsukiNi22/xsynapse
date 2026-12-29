@@ -38,6 +38,7 @@ File Description:
     #include <x/design/Texts.hpp>               // x::design::Texts
     #include <QStackedWidget>                   // QStackedWidget
     #include <QCloseEvent>                      // QCloseEvent
+    #include <QSplitter>                        // QSplitter
     #include <functional>                       // std::function
     #include <QTabBar>                          // QTabBar
     #include <QWidget>                          // QWidget
@@ -63,6 +64,7 @@ class MainWindow: public QWidget {
         xsynapse::gui::LinksPanel* _around = nullptr;
         xsynapse::gui::Palette* _palette = nullptr;
         QTabBar* _pages = nullptr;
+        QSplitter* _columns = nullptr;
         QTimer _watch;          // the disk, then the commits
         unsigned _ticks = 0;
         std::string _commitError; // told once
@@ -111,9 +113,10 @@ class MainWindow: public QWidget {
 
     protected:
 
-        // ------------ Function ---------- //
+        // ---------- Pre-Function -------- //
 
-        inline void closeEvent(QCloseEvent* event) override {if (!this->_pane->discard()) event->ignore();};
+        // Unsaved text asked about first, then the size of the window kept for the next start
+        void closeEvent(QCloseEvent* event) override;
 
     public:
 

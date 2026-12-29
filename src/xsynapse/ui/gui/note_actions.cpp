@@ -26,15 +26,14 @@ File Description:
 #include "xsynapse/ui/gui/dialogs.hpp"
 #include <x/ui/widgets/controls.hpp>
 #include <x/ui/widgets/basics.hpp>
-#include <QInputDialog>
 #include <utility>
 
 void xsynapse::gui::MainWindow::newNote_(void)
 {
     this->guard_([this]() {
         const xsynapse::gui::Place place = this->_sidebar->place();
-        const QString title = QInputDialog::getText(this, x::ui::translate(this->_texts, "new"),
-            x::ui::translate(this->_texts, "new.title")).trimmed();
+        const QString title = xsynapse::gui::ask_line(this, this->_texts, x::ui::translate(this->_texts, "new"),
+            x::ui::translate(this->_texts, "new.title")).value_or(QString());
         if (title.isEmpty() || this->_service->indexes().empty()) return;
         xsynapse::index::Index* index = this->indexOf_(place.vault);
         if (index == nullptr) index = this->_service->indexes().front().get();
@@ -54,9 +53,9 @@ void xsynapse::gui::MainWindow::rename_(void)
         this->_pane->save(this->author_());
         if (this->_pane->dirty()) return;
         const std::optional<xsynapse::index::NoteInfo> note = index->note(path);
-        const QString title = QInputDialog::getText(this, x::ui::translate(this->_texts, "rename"),
-            x::ui::translate(this->_texts, "new.title"), QLineEdit::Normal,
-            note ? QString::fromStdString(note->title) : QString()).trimmed();
+        const QString title = xsynapse::gui::ask_line(this, this->_texts, x::ui::translate(this->_texts, "rename"),
+            x::ui::translate(this->_texts, "new.title"),
+            note ? QString::fromStdString(note->title) : QString()).value_or(QString());
         if (title.isEmpty()) return;
         const std::string renamed = xsynapse::edit::rename_note(*index, path, title.toStdString(), this->author_());
         this->_pane->clear();
@@ -70,16 +69,14 @@ void xsynapse::gui::MainWindow::move_(void)
     this->guard_([this]() {
         xsynapse::index::Index* index = this->indexOf_(this->_pane->vault());
         const std::string path = this->_pane->path();
-        bool agreed = false;
         if (index == nullptr || path.empty()) return;
         this->_pane->save(this->author_());
         if (this->_pane->dirty()) return;
         const std::optional<xsynapse::index::NoteInfo> note = index->note(path);
-        const QString folder = QInputDialog::getText(this, x::ui::translate(this->_texts, "move"),
-            x::ui::translate(this->_texts, "move.title"), QLineEdit::Normal,
-            note ? QString::fromStdString(note->folder) : QString(), &agreed).trimmed();
-        if (!agreed) return;
-        const std::string moved = xsynapse::edit::move_note(*index, path, folder.toStdString());
+        const std::optional<QString> folder = xsynapse::gui::ask_line(this, this->_texts, x::ui::translate(this->_texts, "move"),
+            x::ui::translate(this->_texts, "move.title"), note ? QString::fromStdString(note->folder) : QString());
+        if (!folder) return;
+        const std::string moved = xsynapse::edit::move_note(*index, path, folder->toStdString());
         this->_pane->clear();
         this->views_();
         this->open_(index->vault().name(), moved);
@@ -111,8 +108,9 @@ void xsynapse::gui::MainWindow::history_(void)
         const std::vector<xsynapse::vault::Version> versions = index->vault().archive().versions(index->vault().load(path).id);
         for (const xsynapse::vault::Version& version: versions)
             rows.append(QString::fromStdString(xsynapse::note::stamp_date(version.stamp)));
-        const std::optional<int> row = xsynapse::gui::choose_from_list(this, x::ui::translate(this->_texts, "history"), rows,
-            x::ui::translate(this->_texts, "history.none"));
+        const std::optional<int> row = xsynapse::gui::choose_from_list(this, this->_texts,
+            x::ui::translate(this->_texts, "history"), rows, x::ui::translate(this->_texts, "history.none"),
+            x::ui::translate(this->_texts, "restore"));
         if (!row) return;
         if (!x::ui::confirm(this, this->_texts, x::ui::translate(this->_texts, "history"),
                 x::ui::translate(this->_texts, "history.restore").replace("{date}", rows[*row]))) return;
@@ -134,8 +132,9 @@ void xsynapse::gui::MainWindow::trash_(void)
                 rows.append(QString::fromStdString(index->vault().name() + " / " + trashed.relative));
             }
         }
-        const std::optional<int> row = xsynapse::gui::choose_from_list(this, x::ui::translate(this->_texts, "trash"), rows,
-            x::ui::translate(this->_texts, "trash.none"));
+        const std::optional<int> row = xsynapse::gui::choose_from_list(this, this->_texts,
+            x::ui::translate(this->_texts, "trash"), rows, x::ui::translate(this->_texts, "trash.none"),
+            x::ui::translate(this->_texts, "restore"));
         if (!row) return;
         const auto &[vault, entry] = entries[static_cast<std::size_t>(*row)];
         xsynapse::index::Index* index = this->indexOf_(vault);

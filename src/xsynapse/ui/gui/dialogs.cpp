@@ -26,6 +26,7 @@ File Description:
 #include <x/ui/widgets/SettingsForm.hpp>
 #include <x/ui/widgets/basics.hpp>
 #include <QDialogButtonBox>
+#include <QInputDialog>
 #include <QListWidget>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -36,7 +37,8 @@ File Description:
 #include <QDialog>
 #include <QLabel>
 
-std::optional<int> xsynapse::gui::choose_from_list(QWidget* parent, const QString& title, const QStringList& rows, const QString& none)
+std::optional<int> xsynapse::gui::choose_from_list(QWidget* parent, const x::design::Texts& texts, const QString& title,
+    const QStringList& rows, const QString& none, const QString& accept)
 {
     QDialog dialog(parent);
     QVBoxLayout* page = new QVBoxLayout(&dialog);
@@ -52,12 +54,29 @@ std::optional<int> xsynapse::gui::choose_from_list(QWidget* parent, const QStrin
     if (rows.isEmpty()) page->addWidget(x::ui::make_label(none, x::ui::Role::Muted, &dialog));
     page->addWidget(list, 1);
     page->addWidget(buttons);
+    // Qt's own buttons stay in English: each one is named here
+    buttons->button(QDialogButtonBox::Ok)->setText(accept);
     buttons->button(QDialogButtonBox::Ok)->setEnabled(!rows.isEmpty());
+    buttons->button(QDialogButtonBox::Cancel)->setText(x::ui::translate(texts, "action.cancel"));
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     QObject::connect(list, &QListWidget::itemActivated, &dialog, &QDialog::accept);
     if (dialog.exec() != QDialog::Accepted || list->currentRow() < 0) return std::nullopt;
     return list->currentRow();
+}
+
+std::optional<QString> xsynapse::gui::ask_line(QWidget* parent, const x::design::Texts& texts, const QString& title,
+    const QString& label, const QString& value)
+{
+    QInputDialog dialog(parent);
+
+    dialog.setWindowTitle(title);
+    dialog.setLabelText(label);
+    dialog.setTextValue(value);
+    dialog.setOkButtonText(x::ui::translate(texts, "action.ok"));
+    dialog.setCancelButtonText(x::ui::translate(texts, "action.cancel"));
+    if (dialog.exec() != QDialog::Accepted) return std::nullopt;
+    return dialog.textValue().trimmed();
 }
 
 // The section of one vault: its own file, inside it
@@ -144,6 +163,7 @@ void xsynapse::gui::open_settings(QWidget* parent, const x::design::Texts& texts
             failed(QString::fromStdString(e.info()));
         }
     }
+    buttons->button(QDialogButtonBox::Close)->setText(x::ui::translate(texts, "action.close"));
     page->addWidget(x::ui::scrolled(form), 1);
     page->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);

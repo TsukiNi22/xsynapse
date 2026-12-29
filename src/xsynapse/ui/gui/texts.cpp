@@ -86,6 +86,7 @@ static constexpr std::array TEXTS = {
     Text{"settings.idle", "Seconds without change", "Secondes sans changement"},
     Text{"trash", "Trash", "Corbeille"},
     Text{"trash.none", "The trash is empty", "La corbeille est vide"},
+    Text{"restore", "Restore", "Restaurer"},
     Text{"restored", "Restored", "Restauré"},
     Text{"close", "Close", "Fermer"},
     Text{"sync", "Git sync", "Synchro git"},

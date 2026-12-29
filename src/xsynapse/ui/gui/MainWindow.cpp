@@ -33,12 +33,12 @@ File Description:
 #include <x/ui/widgets/basics.hpp>
 #include <x/design/shortcuts.hpp>
 #include <x/design/colors.hpp>
-#include <QInputDialog>
 #include <QFileDialog>
 #include <QPushButton>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QMetaObject>
+#include <QSettings>
 #define _Exception
 #include <functional>
 #include <QShortcut>
@@ -52,6 +52,12 @@ static constexpr int WATCH_EVERY = 3000;      // ms
 static constexpr unsigned VAULTS_EVERY = 5;   // ticks: new and forgotten vaults
 static constexpr unsigned COMMIT_EVERY = 10;  // ticks
 
+// Size, place and column widths of the window, rebuildable
+static QString layout_file(const xsynapse::vault::Places& places)
+{
+    return QString::fromStdU16String((places.cache / "window.ini").u16string());
+}
+
 xsynapse::gui::MainWindow::MainWindow(const xsynapse::vault::Places& places)
 : _places{places}, _seeker{places, [this](void) {
     (void)QMetaObject::invokeMethod(this, [this](void) {this->answered_();}, Qt::QueuedConnection);
@@ -62,7 +68,7 @@ xsynapse::gui::MainWindow::MainWindow(const xsynapse::vault::Places& places)
 }}
 {
     QVBoxLayout* page = new QVBoxLayout(this);
-    QSplitter* columns = new QSplitter(Qt::Horizontal, this);
+    QSplitter* columns = this->_columns = new QSplitter(Qt::Horizontal, this);
     const xsynapse::gui::OpenNote open = [this](const std::string& vault, const std::string& path) {this->open_(vault, path);};
     const xsynapse::gui::IndexOf index = [this](const std::string& vault) {return this->indexOf_(vault);};
 
@@ -87,12 +93,25 @@ xsynapse::gui::MainWindow::MainWindow(const xsynapse::vault::Places& places)
     page->addWidget(columns, 1);
     this->noteActions_();
     this->shortcuts_();
+
+    const QSettings kept(layout_file(this->_places), QSettings::IniFormat);
+    (void)this->restoreGeometry(kept.value("geometry").toByteArray());
+    (void)columns->restoreState(kept.value("columns").toByteArray());
     this->_pane->onFollow([this](const std::string& target) {this->follow(target);});
     this->_graph->onPicked([this](const xsynapse::graph::Node& node) {this->_around->show(node.vault, node.path);});
     this->_watch.setInterval(WATCH_EVERY);
     QObject::connect(&this->_watch, &QTimer::timeout, this, [this]() {this->watch_();});
     this->guard_([this]() {this->reload_();});
     this->_watch.start();
+}
+
+void xsynapse::gui::MainWindow::closeEvent(QCloseEvent* event)
+{
+    if (!this->_pane->discard()) {event->ignore(); return;}
+
+    QSettings kept(layout_file(this->_places), QSettings::IniFormat);
+    kept.setValue("geometry", this->saveGeometry());
+    kept.setValue("columns", this->_columns->saveState());
 }
 
 QWidget* xsynapse::gui::MainWindow::topBar_(void)
@@ -373,8 +392,8 @@ bool xsynapse::gui::MainWindow::ensureVault(void)
                 x::ui::translate(this->_texts, "empty.text"))) return false;
         const QString folder = QFileDialog::getExistingDirectory(this, x::ui::translate(this->_texts, "empty.choose"));
         if (folder.isEmpty()) continue;
-        const QString name = QInputDialog::getText(this, "xsynapse", x::ui::translate(this->_texts, "vault.name"),
-            QLineEdit::Normal, "notes").trimmed();
+        const QString name = xsynapse::gui::ask_line(this, this->_texts, "xsynapse",
+            x::ui::translate(this->_texts, "vault.name"), "notes").value_or(QString());
         if (name.isEmpty()) continue;
         this->guard_([this, &library, &folder, &name]() {
             library.add(name.toStdString(), xsynapse::vault::from_utf8(folder.toStdString()));

@@ -37,8 +37,12 @@ File Description:
 
 namespace xsynapse::gui { // namespace start
 
-// The row picked, nullopt: closed without choosing
-_nodiscard std::optional<int> choose_from_list(QWidget* parent, const QString& title, const QStringList& rows, const QString& none);
+// The row picked, nullopt: closed without choosing; `accept` names the button that picks
+_nodiscard std::optional<int> choose_from_list(QWidget* parent, const x::design::Texts& texts, const QString& title,
+    const QStringList& rows, const QString& none, const QString& accept);
+// One line asked, trimmed; nullopt: cancelled
+_nodiscard std::optional<QString> ask_line(QWidget* parent, const x::design::Texts& texts, const QString& title,
+    const QString& label, const QString& value = QString());
 // Every change is saved at once; `failed` gets what went wrong
 void open_settings(QWidget* parent, const x::design::Texts& texts, const xsynapse::vault::Library& library,
     const std::function<void(const QString&)>& failed);

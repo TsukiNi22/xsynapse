@@ -6,6 +6,7 @@
 
 - Web page in French, following the language of the browser.
 - Terminal interface in French, following the language of the system.
+- Window: size, place and column widths kept for the next start.
 - Agents: with no task tool or todo file, the todo is kept in a `#todo` note; `write` with `--` in place of a
   section removes it.
 - Web: a start view with Search and New, and a message when no title or no vault is found.
@@ -22,6 +23,7 @@
 - A `\` typed at the start of a line is kept.
 - Names and messages are cut between characters, never inside one.
 - Window: a save keeps no-break spaces.
+- Window: dialog buttons in French too, and the list of versions and the trash say Restore.
 - Web: the text being written is kept through a reload or a cut link, and titles typed in a refused dialog too.
 - Web: says when the computer is not reached and tries again; no request waits for ever.
 - Obsidian import: one file too large no longer stops the import.

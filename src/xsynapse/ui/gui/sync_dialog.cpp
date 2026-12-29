@@ -142,6 +142,7 @@ void xsynapse::gui::open_sync(QWidget* parent, const x::design::Texts& texts, co
     for (const xsynapse::vault::Entry& entry: library.entries())
         list->addWidget(vault_card(&dialog, texts, library, entry.name));
     list->addStretch(1);
+    buttons->button(QDialogButtonBox::Close)->setText(x::ui::translate(texts, "action.close"));
     page->addWidget(x::ui::scrolled(cards), 1);
     page->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
