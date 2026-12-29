@@ -2,7 +2,7 @@
 # Register the xsynapse package repository, then install xsynapse
 set -euo pipefail
 
-NAME="xsynapse"
+APP="xsynapse" # never NAME: /etc/os-release sets it
 SUDO="sudo"
 INSTALL=false
 
@@ -11,7 +11,7 @@ INSTALL=false
 # =========================
 usage() {
     echo "Usage: $0 [--install] [--no-sudo]"
-    echo "  --install   Install $NAME once its repository is registered"
+    echo "  --install   Install $APP once its repository is registered"
     echo "  --no-sudo   Run without sudo (requires the script to be run as root already)"
     exit "${1:-1}"
 }
@@ -89,16 +89,16 @@ add_arch_repo() {
 # Dispatch
 # =========================
 if is_rpm_based; then
-    add_rpm_repo "$NAME"
-    command="$SUDO dnf install -y $NAME"
+    add_rpm_repo "$APP"
+    command="$SUDO dnf install -y $APP"
 elif is_deb_based; then
-    add_deb_repo "$NAME"
+    add_deb_repo "$APP"
     $SUDO apt-get update
-    command="$SUDO apt-get install -y $NAME"
+    command="$SUDO apt-get install -y $APP"
 elif is_arch_based; then
-    add_arch_repo "$NAME"
+    add_arch_repo "$APP"
     $SUDO pacman -Sy
-    command="$SUDO pacman -S --noconfirm $NAME"
+    command="$SUDO pacman -S --noconfirm $APP"
 else
     echo "Error: unsupported distribution (ID=$OS_ID, ID_LIKE=$OS_ID_LIKE)." >&2
     echo "Supported: Fedora/RHEL-based (rpm), Debian/Ubuntu-based (deb) and Arch-based (pacman)." >&2
@@ -107,7 +107,7 @@ fi
 
 if $INSTALL; then
     $command
-    echo "$NAME installed."
+    echo "$APP installed."
 else
-    echo "Repository of $NAME registered. You can now run: $command"
+    echo "Repository of $APP registered. You can now run: $command"
 fi

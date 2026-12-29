@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `setup.sh` failed on every distribution: the system name replaced the package name.
+
 ## [v1.0.0] - 2026-12-25
 
 ### Added
