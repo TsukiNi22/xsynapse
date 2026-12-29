@@ -23,9 +23,17 @@ File Description:
 #include "xsynapse/ui/tty/Braille.hpp"
 #include <x/term/text/layout.hpp>
 #include <algorithm>
+#include <utility>
 #include <cmath>
 
 static constexpr int LABEL = 24;           // cells of a title beside its node
+static constexpr int SHORTEST = 6;         // cells under which a cut name says nothing
+
+// Place of a cell of the area in a list of all of them
+static std::size_t cell(const x::term::Rect& area, const int x, const int y)
+{
+    return static_cast<std::size_t>((y - area.y) * area.w + (x - area.x));
+}
 
 static void add_branch(xsynapse::tty::Neighbourhood& near, const std::vector<std::vector<std::size_t>>& around,
     std::vector<unsigned>& level, const std::size_t node, const std::string& indent, const bool unicode)
@@ -119,18 +127,39 @@ void xsynapse::tty::draw_neighbourhood(x::term::Grid& grid, const x::term::Rect&
         }
     }
 
-    // The selected one last: nothing hides it
-    for (std::size_t pass = 0; pass < 2; ++pass) {
-        for (std::size_t i = 0; i < dots.size(); ++i) {
-            const bool chosen = i == selected;
-            if (chosen != (pass == 1)) continue;
-            const int x = area.x + std::clamp(dots[i].x / 2, 0, area.w - 1);
-            const int y = area.y + std::clamp(dots[i].y / 4, 0, area.h - 1);
-            const x::term::Style style = theme.style(chosen ? x::term::Tone::Accent : x::term::Tone::Normal);
-            grid.put(x, y, unicode ? U'●' : U'o', theme.style(x::term::Tone::Accent));
-            const int room = std::min(LABEL, area.x + area.w - x - 2);
-            if (room > 1) (void)grid.text(x + 2, y, x::term::fit_text(near.graph.nodes[i].title, room),
-                chosen ? style.with(x::term::Attribute::Bold) : style);
-        }
+    // Every node first, then the names where no node and no other name is
+    std::vector<bool> taken(static_cast<std::size_t>(area.w) * static_cast<std::size_t>(area.h), false);
+    std::vector<std::pair<int, int>> cells;
+    std::vector<std::size_t> order;
+
+    for (std::size_t i = 0; i < dots.size(); ++i) {
+        const int x = area.x + std::clamp(dots[i].x / 2, 0, area.w - 1);
+        const int y = area.y + std::clamp(dots[i].y / 4, 0, area.h - 1);
+        cells.emplace_back(x, y);
+        order.push_back(i);
+        grid.put(x, y, unicode ? U'●' : U'o', theme.style(x::term::Tone::Accent));
+        taken[cell(area, x, y)] = true;
+    }
+    // The selected one, then the most linked: who is named when there is no place for all
+    std::ranges::stable_sort(order, [&near, selected](const std::size_t a, const std::size_t b) {
+        return std::pair(a == selected, near.graph.nodes[a].degree) > std::pair(b == selected, near.graph.nodes[b].degree);
+    });
+    for (const std::size_t i: order) {
+        const bool chosen = i == selected;
+        const auto [x, y] = cells[i];
+        const int most = std::min(LABEL, area.x + area.w - x - 2);
+        int room = 0;
+
+        // The selected name is always whole: it may cover a node
+        while (room < most && (chosen || !taken[cell(area, x + 2 + room, y)]))
+            ++room;
+        if (room < std::min(most, SHORTEST) || room < 2) continue;
+        const std::string title = x::term::fit_text(near.graph.nodes[i].title, room);
+        const x::term::Style style = theme.style(chosen ? x::term::Tone::Accent : x::term::Tone::Normal);
+        const int end = grid.text(x + 2, y, title, chosen ? style.with(x::term::Attribute::Bold) : style);
+
+        // One free cell before the next name
+        for (int col = x + 1; col < std::min(end + 1, area.x + area.w); ++col)
+            taken[cell(area, col, y)] = true;
     }
 }

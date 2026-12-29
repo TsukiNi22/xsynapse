@@ -25,7 +25,7 @@
 - Window: a save keeps no-break spaces.
 - Web, narrow screen: the top bar is no longer wider than the screen, which cut the dialogs and hid the end of
   the note list; the theme is chosen from the menu there.
-- Web and window: names in the graph no longer cover each other.
+- Graph, every front-end: names no longer cover each other.
 - Window: dialog buttons in French too, and the list of versions and the trash say Restore.
 - Web: the text being written is kept through a reload or a cut link, and titles typed in a refused dialog too.
 - Web: says when the computer is not reached and tries again; no request waits for ever.
