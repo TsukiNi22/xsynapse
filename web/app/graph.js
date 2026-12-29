@@ -70,25 +70,44 @@
             paint.stroke();
         }
 
-        const labels = view.scale > 0.9 || graph.nodes.length < 60;
         const order = graph.nodes.map((entry, i) => i).sort((a, b) => placed[a].depth - placed[b].depth);
-        paint.font = `12px ${colour("--font") || "sans-serif"}`;
-        paint.textAlign = "center";
+        const shown = (i) => Boolean(xs.state.note) && keyOf(graph.nodes[i]) === `${xs.state.note.vault}/${xs.state.note.path}`;
         for (const i of order) {
             const at = placed[i];
-            const shown = xs.state.note && keyOf(graph.nodes[i]) === `${xs.state.note.vault}/${xs.state.note.path}`;
             paint.globalAlpha = lit(i) ? Math.min(1, at.depth) : 0.15;
-            paint.fillStyle = shown ? colour("--accent") : hue(graph.nodes[i]);
+            paint.fillStyle = shown(i) ? colour("--accent") : hue(graph.nodes[i]);
             paint.beginPath();
             paint.arc(at.x, at.y, at.r, 0, 2 * Math.PI);
             paint.fill();
-            if (!lit(i) || (!labels && hover < 0 && !shown)) continue;
-            paint.fillStyle = colour("--text");
-            paint.fillText(graph.nodes[i].title, at.x, at.y + at.r + 12);
         }
+        names(paint, order.filter(lit), shown);
         paint.globalAlpha = 1;
         x.$("#hover").textContent = hover < 0 ? `${graph.nodes.length} notes, ${graph.edges.length} links`
             : `${graph.nodes[hover].title}  (${graph.nodes[hover].vault}${graph.nodes[hover].folder ? ` / ${graph.nodes[hover].folder}` : ""})`;
+    }
+
+    // The names that find room: the one pointed at, the note read, then the most linked
+    function names(paint, order, shown) {
+        const rank = (i) => (i === hover ? 2e9 : shown(i) ? 1e9 : graph.nodes[i].degree);
+        const taken = [];
+
+        paint.font = `12px ${colour("--font") || "sans-serif"}`;
+        paint.textAlign = "center";
+        paint.fillStyle = colour("--text");
+        for (const i of order.sort((a, b) => rank(b) - rank(a))) {
+            const at = placed[i];
+            const letters = [...graph.nodes[i].title];
+            const title = letters.length > 32 ? `${letters.slice(0, 31).join("")}\u2026` : graph.nodes[i].title;
+            const half = paint.measureText(title).width / 2 + 2;
+            const box = { left: at.x - half, right: at.x + half, top: at.y + at.r, bottom: at.y + at.r + 16 };
+            const hidden = taken.some((other) => box.left < other.right && box.right > other.left
+                && box.top < other.bottom && box.bottom > other.top);
+
+            if (hidden && i !== hover) continue;
+            taken.push(box);
+            paint.globalAlpha = Math.min(1, at.depth);
+            paint.fillText(title, at.x, at.y + at.r + 12);
+        }
     }
 
     function fit() {

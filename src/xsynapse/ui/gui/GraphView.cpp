@@ -27,6 +27,7 @@ File Description:
 #include <algorithm>
 #include <QPainter>
 #include <string>
+#include <tuple>
 #include <cmath>
 #include <map>
 
@@ -199,13 +200,12 @@ void xsynapse::gui::GraphView::paintNodes_(QPainter& painter, const std::vector<
 {
     const std::size_t focus = this->_hovered != NONE ? this->_hovered : this->_selected;
     const QColor text = x::ui::Theme::color(x::design::Color::Text);
-    const bool labels = this->_camera.zoom() > (this->_graph.nodes.size() > 300 ? 1.2 : 0.55);
-    const QFontMetricsF metrics(painter.font());
     const QRectF shown = QRectF(this->rect()).adjusted(-60, -30, 60, 30);
     std::vector<std::size_t> order(places.size());
 
     for (std::size_t i = 0; i < order.size(); ++i)
         order[i] = i;
+    std::vector<std::size_t> named;
     // The farthest first, the closer ones cover them
     if (this->_solver.dimensions() == 3)
         std::ranges::sort(order, [&places](const std::size_t a, const std::size_t b) {return places[a].depth < places[b].depth;});
@@ -224,10 +224,30 @@ void xsynapse::gui::GraphView::paintNodes_(QPainter& painter, const std::vector<
             painter.setPen(QPen(text, i == this->_selected ? 2.0 : 1.0, i == this->_selected ? Qt::SolidLine : Qt::DotLine));
             painter.drawEllipse(at, radius + 3, radius + 3);
         }
-        if (!(near && (labels || (focus != NONE)))) continue;
+        if (near) named.push_back(i);
+    }
+    this->paintNames_(painter, places, std::move(named));
+}
+
+void xsynapse::gui::GraphView::paintNames_(QPainter& painter, const std::vector<xsynapse::graph::Screen>& places, std::vector<std::size_t> named) const
+{
+    const QFontMetricsF metrics(painter.font());
+    std::vector<QRectF> taken;
+    // Who keeps its name when two would cover each other: the pointed one, the note read, then the most linked
+    const auto rank = [this](const std::size_t i) {
+        return std::tuple(i == this->_hovered, i == this->_selected, this->_graph.nodes[i].degree);
+    };
+
+    std::ranges::stable_sort(named, [&rank](const std::size_t a, const std::size_t b) {return rank(a) > rank(b);});
+    painter.setPen(x::ui::Theme::color(x::design::Color::Text));
+    for (const std::size_t i: named) {
+        const double radius = std::clamp(this->radiusOf_(i) * places[i].scale, 2.0, 30.0);
         const QString title = metrics.elidedText(QString::fromStdString(this->_graph.nodes[i].title), Qt::ElideRight, 180);
-        painter.setPen(text);
-        painter.drawText(QPointF(at.x() - metrics.horizontalAdvance(title) / 2, at.y() + radius + metrics.ascent() + 2), title);
+        const double width = metrics.horizontalAdvance(title);
+        const QRectF box(places[i].x - width / 2 - 2, places[i].y + radius + 2, width + 4, metrics.height());
+        if (std::ranges::any_of(taken, [&box](const QRectF& other) {return other.intersects(box);})) continue;
+        taken.push_back(box);
+        painter.drawText(QPointF(box.left() + 2, box.top() + metrics.ascent()), title);
     }
 }
 

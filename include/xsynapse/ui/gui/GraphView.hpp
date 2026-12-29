@@ -73,6 +73,7 @@ class GraphView: public QWidget {
         _nodiscard xsynapse::graph::Size size_(void) const;
         void paintEdges_(QPainter& painter, const std::vector<xsynapse::graph::Screen>& places) const;
         void paintNodes_(QPainter& painter, const std::vector<xsynapse::graph::Screen>& places) const;
+        void paintNames_(QPainter& painter, const std::vector<xsynapse::graph::Screen>& places, std::vector<std::size_t> named) const;
         void zoom_(const double factor, const QPointF& at);
         void select_(const std::size_t node);
         void togglePin_(const std::size_t node);

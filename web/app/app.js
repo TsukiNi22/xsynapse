@@ -5,6 +5,7 @@
     const REFRESH = 10000; // agents write while the page is open
     const ARROWS = { ArrowDown: 1, ArrowUp: -1 };
     const PAGE = Math.random().toString(36).slice(2); // the computer drops the older searches of this page
+    const narrow = window.matchMedia("(max-width: 720px)"); // as style.css
     let views = null;
     let wait = 0; // ms before the next try while cut off
     let next = 0;
@@ -216,7 +217,19 @@
         x.menu(event.currentTarget, [
             { label: xs.t("trash"), run: trash, disabled: !vaults().length },
             { label: xs.t("devices"), run: devices, disabled: !admin },
+            ...(narrow.matches ? themes() : []),
         ]);
+    }
+
+    // On a narrow screen the switch of the top bar has no room: its choices are in the menu
+    function themes() {
+        return [["system", "theme.auto"], ["light", "theme.light"], ["dark", "theme.dark"]].map(([mode, key]) => ({
+            label: `${x.theme.mode() === mode ? "\u2713 " : ""}${x.i18n.t("theme.label")}: ${x.i18n.t(key)}`,
+            run: () => {
+                x.theme.set(mode);
+                x.$("#theme").replaceChildren(x.themeSwitch());
+            },
+        }));
     }
 
     function fromAddress() {
