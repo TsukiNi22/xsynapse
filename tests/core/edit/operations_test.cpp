@@ -20,6 +20,7 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsynapse/core/edit/operations.hpp"
+#include "xsynapse/core/note/format.hpp"
 #include "support.hpp"
 #include <gtest/gtest.h>
 #include <string>
