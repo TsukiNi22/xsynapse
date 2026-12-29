@@ -118,6 +118,20 @@ TEST(Import, AgainKeepsWhatWasEditedHere)
     EXPECT_EQ(report.edited, (std::vector<std::string>{"B.md"}));
 }
 
+TEST(Import, GoesOnPastATooLargeFile)
+{
+    const xsynapse::test::World world;
+
+    std::filesystem::create_directories(world.path("source"));
+    x::app::write_file(world.path("source") / "huge.md", std::string(4 * 1024 * 1024 + 1, 'x'));
+    x::app::write_file(world.path("source") / "small.md", "kept\n");
+    const xsynapse::obsidian::Imported report = bring(world);
+
+    ASSERT_EQ(report.skipped.size(), 1u);
+    EXPECT_NE(report.skipped[0].find("huge.md"), std::string::npos);
+    EXPECT_EQ(world.vault().notes(), (std::vector<std::string>{"small.syn"}));
+}
+
 TEST(Import, RefusesTheVaultItself)
 {
     const xsynapse::test::World world;

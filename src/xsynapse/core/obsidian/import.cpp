@@ -277,7 +277,9 @@ xsynapse::obsidian::Imported xsynapse::obsidian::import_vault(const xsynapse::va
             copy_attachment(vault, request.source, relative, report);
             continue;
         }
-        const std::optional<std::string> content = x::app::read_file(file, MOST_NOTE);
+        std::optional<std::string> content;
+        try {content = x::app::read_file(file, MOST_NOTE);}
+        catch (const utils::exception::IException&) {} // it throws: told below, the other notes are imported
         if (!content) {
             report.skipped.push_back(relative + ": unreadable or over 4 MiB");
             continue;
