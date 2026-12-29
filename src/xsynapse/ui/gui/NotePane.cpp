@@ -72,13 +72,24 @@ xsynapse::gui::NotePane::NotePane(const x::design::Texts& texts, xsynapse::gui::
     this->show_();
 }
 
+// Not toPlainText(): it gives a plain space for every no-break space, lost at the next save
+static std::string typed_text(const QPlainTextEdit& editor)
+{
+    QString text = editor.document()->toRawText();
+
+    // The line breaks of the document
+    text.replace(QChar::ParagraphSeparator, QLatin1Char('\n'));
+    text.replace(QChar::LineSeparator, QLatin1Char('\n'));
+    return text.toStdString();
+}
+
 void xsynapse::gui::NotePane::render_(void)
 {
     const int position = this->_preview->verticalScrollBar()->value();
 
     if (this->_path.empty()) return;
     try {
-        const xsynapse::note::Note note = xsynapse::note::parse(this->_editor->toPlainText().toStdString());
+        const xsynapse::note::Note note = xsynapse::note::parse(typed_text(*this->_editor));
         this->_preview->setMarkdown(QString::fromStdString(xsynapse::browse::preview_markdown(note, this->_brief->isChecked())));
     } catch (const utils::exception::IException& e) {
         this->_preview->setPlainText(QString::fromStdString(e.info()));
@@ -128,7 +139,7 @@ void xsynapse::gui::NotePane::save(const std::string& author)
 
     if (index == nullptr || !this->dirty()) return;
     try {
-        xsynapse::edit::save_source(*index, this->_path, this->_editor->toPlainText().toStdString(), this->_loaded, author);
+        xsynapse::edit::save_source(*index, this->_path, typed_text(*this->_editor), this->_loaded, author);
     } catch (const utils::exception::IException& e) {
         if (e.getCode() != utils::exception::InternalCode::Override) throw;
         if (x::ui::confirm(this->window(), this->_texts, x::ui::translate(this->_texts, "changed.title"),
@@ -154,7 +165,7 @@ void xsynapse::gui::NotePane::reload(void)
         return;
     }
     std::string loaded = xsynapse::edit::note_source(*index, this->_path);
-    if (loaded == this->_loaded && this->_editor->toPlainText().toStdString() == loaded) return;
+    if (loaded == this->_loaded && typed_text(*this->_editor) == loaded) return;
     const int cursor = this->_editor->textCursor().position();
     this->_loaded = std::move(loaded);
     this->show_();

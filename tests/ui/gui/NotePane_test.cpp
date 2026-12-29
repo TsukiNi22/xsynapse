@@ -111,6 +111,17 @@ TEST_F(NotePaneTest, AcceptedQuestionOpensTheOtherNote)
     EXPECT_TRUE(this->text_().contains("other words"));
 }
 
+TEST_F(NotePaneTest, SaveKeepsNoBreakSpacesAndSymbols)
+{
+    // No-break space, narrow one, euro, emoji of 4 bytes
+    const std::string typed = "a\xC2\xA0: b\xE2\x80\xAF; 3 \xE2\x82\xAC \xF0\x9F\x98\x80";
+
+    this->replace_("first words", typed.c_str());
+    this->_pane->save("tester");
+
+    EXPECT_EQ(this->_world.vault().load(this->_alpha).sections.front().brief, typed);
+}
+
 TEST_F(NotePaneTest, SaveNeverWritesOverAChangeOfSomeoneElse)
 {
     this->replace_("first words", "my words");
