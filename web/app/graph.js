@@ -215,15 +215,15 @@
             onchange: (event) => { filters[name] = event.target.value.trim(); load(); },
         });
         const dims = x.segmented([{ id: "2", label: "2D" }, { id: "3", label: "3D" }], String(filters.dims),
-            (chosen) => { filters.dims = Number(chosen); load(); }, "Dimensions");
+            (chosen) => { filters.dims = Number(chosen); load(); }, xs.t("dims"));
         const local = filters.center && [
             x.segmented([1, 2, 3].map((depth) => ({ id: String(depth), label: String(depth) })), String(filters.depth),
-                (chosen) => { filters.depth = Number(chosen); load(); }, "Depth around the note"),
-            x.button("Whole graph", { onclick: () => xs.graph.show({ center: "" }) }),
+                (chosen) => { filters.depth = Number(chosen); load(); }, xs.t("depth")),
+            x.button(xs.t("whole"), { onclick: () => xs.graph.show({ center: "" }) }),
         ];
 
-        x.$("#graph-bar").replaceChildren(dims, field("folder", "Folder"), field("tag", "Tag"), field("text", "Title holds"),
-            ...(local || []), x.button("Fit", { onclick: fit, title: "0" }));
+        x.$("#graph-bar").replaceChildren(dims, field("folder", xs.t("folder")), field("tag", xs.t("tag")), field("text", xs.t("holds")),
+            ...(local || []), x.button(xs.t("fit"), { onclick: fit, title: "0" }));
     }
 
     function listen() {

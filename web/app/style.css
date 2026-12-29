@@ -13,6 +13,19 @@
 #note textarea { width: 100%; min-height: 65vh; font-family: var(--mono); resize: vertical; }
 #around h3 { font-size: var(--fs-s); color: var(--muted); text-transform: uppercase; }
 
+/* a phone held upright: symbols in the top bar */
+@media (max-width: 560px) {
+    .topbar { padding: 0 var(--gap-s); }
+    .topbar .brand, #where { display: none; }
+    #find, #new { font-size: 0; min-width: var(--ctl-h); justify-content: center; }
+    #find::before { content: "\2315"; font-size: 1.25rem; }
+    #new::before { content: "+"; font-size: 1.25rem; }
+}
+
+/* before a note is chosen */
+.start { margin-top: 15vh; text-align: center; }
+.row.center { justify-content: center; }
+
 /* tree and lists of notes */
 #filter { width: 100%; margin-bottom: var(--gap); }
 #tree details { margin-left: var(--gap); }
@@ -26,6 +39,7 @@
 .item[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
 .item small { display: block; color: var(--muted); }
 #tree .item { margin-left: var(--gap); }
+#tree .none { padding: 0 var(--pad); }
 #tags { display: flex; flex-wrap: wrap; gap: var(--gap-s); margin-top: var(--gap); }
 
 /* search palette */

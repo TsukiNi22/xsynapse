@@ -31,7 +31,7 @@
         if (!editing) return true;
         // Being sent: its draft stays until the computer confirms
         if (!editing.saving && editing.field.value !== editing.loaded) {
-            if (!(await x.confirm({ title: "Drop the changes?", text: "They are not saved.", danger: true }))) return false;
+            if (!(await x.confirm({ title: xs.t("drop_title"), text: xs.t("drop_text"), danger: true }))) return false;
             forget(editing.key);
         }
         editing = null;
@@ -50,7 +50,7 @@
     function neighbour(entry) {
         const label = entry.section ? `${entry.title} § ${entry.section}` : entry.title;
 
-        if (!entry.path) return x.h("span", { class: "item muted", text: `${label} (no such note)` });
+        if (!entry.path) return x.h("span", { class: "item muted", text: xs.t("no_note", { name: label }) });
         return x.h("button", {
             type: "button",
             class: "item",
@@ -60,32 +60,32 @@
     }
 
     function around(note) {
-        const list = (title, entries) => [x.h("h3", { text: `${title} (${entries.length})` }), ...entries.map(neighbour)];
+        const list = (key, entries) => [x.h("h3", { text: xs.t(key, { n: entries.length }) }), ...entries.map(neighbour)];
 
         x.$("#around").replaceChildren(
-            ...list("Links", note.links),
-            ...list("Backlinks", note.backlinks),
-            x.button("Local graph", { kind: "ghost", onclick: () => xs.graph.show({ center: `${note.vault}/${note.path}` }) }),
+            ...list("links", note.links),
+            ...list("backlinks", note.backlinks),
+            x.button(xs.t("local_graph"), { kind: "ghost", onclick: () => xs.graph.show({ center: `${note.vault}/${note.path}` }) }),
         );
     }
 
     function bar(note) {
-        const edit = note.canEdit && x.button("Edit", { kind: "primary", onclick: () => xs.edit() });
+        const edit = note.canEdit && x.button(xs.t("edit"), { kind: "primary", onclick: () => xs.edit() });
         const manage = note.canManage && [
-            x.button("Rename", { onclick: rename }),
-            x.button("Move", { onclick: move }),
-            x.button("Delete", { kind: "danger", onclick: remove }),
+            x.button(xs.t("rename"), { onclick: rename }),
+            x.button(xs.t("move"), { onclick: move }),
+            x.button(xs.t("delete"), { kind: "danger", onclick: remove }),
         ];
-        const layers = x.segmented([{ id: "all", label: "Detail" }, { id: "brief", label: "Short" }],
-            brief ? "brief" : "all", (chosen) => { brief = chosen === "brief"; draw(); }, "Layer shown");
+        const layers = x.segmented([{ id: "all", label: xs.t("detail") }, { id: "brief", label: xs.t("short") }],
+            brief ? "brief" : "all", (chosen) => { brief = chosen === "brief"; draw(); }, xs.t("layer"));
 
         return x.h("div", { class: "row" }, layers, x.h("span", { class: "spacer" }), edit,
-            x.button("History", { onclick: past }), manage);
+            x.button(xs.t("history"), { onclick: past }), manage);
     }
 
     function draw() {
         const note = xs.state.note;
-        const edited = note.edited ? `${note.edited}${note.editedBy ? ` by ${note.editedBy}` : ""}` : "";
+        const edited = !note.editedBy ? note.edited || "" : xs.t("edited_by", { date: note.edited, name: note.editedBy });
 
         x.$("#where").textContent = `${note.vault}${note.folder ? ` / ${note.folder}` : ""}`;
         x.$("#note").replaceChildren(
@@ -101,7 +101,7 @@
         sent.saving = on;
         sent.field.readOnly = on;
         sent.button.disabled = on;
-        sent.button.textContent = on ? "Saving..." : "Save";
+        sent.button.textContent = xs.t(on ? "saving" : "save");
     }
 
     async function save() {
@@ -116,12 +116,12 @@
         } catch (error) {
             // 409: changed meanwhile, the text stays in the field to be carried over
             sending(sent, false);
-            sent.state.textContent = `Not saved: ${error.message}`;
+            sent.state.textContent = xs.t("not_saved", { why: error.message });
             xs.fail(error);
             return;
         }
         forget(sent.key);
-        x.toast("Saved", "ok", 2000);
+        x.toast(xs.t("saved"), "ok", 2000);
         if (editing !== sent) return;
         editing = null;
         await xs.open(sent.at.vault, sent.at.path);
@@ -131,8 +131,8 @@
         const note = xs.state.note;
 
         if (!note || !note.canEdit || editing) return;
-        const field = x.h("textarea", { class: "input", spellcheck: "false", "aria-label": "Source of the note" });
-        const button = x.button("Save", { kind: "primary", onclick: save, title: "Ctrl+S" });
+        const field = x.h("textarea", { class: "input", spellcheck: "false", "aria-label": xs.t("source") });
+        const button = x.button(xs.t("save"), { kind: "primary", onclick: save, title: "Ctrl+S" });
         const state = x.h("p", { class: "muted", role: "status" });
         const key = draftKey(note);
         const draft = drafted(key);
@@ -141,11 +141,11 @@
         field.addEventListener("input", keep);
         editing = { at: at(), key, loaded: draft ? draft.loaded : note.source, field, button, state, saving: false };
         if (draft) state.textContent = draft.loaded === note.source
-            ? "Unsaved text restored."
-            : "Unsaved text restored. The note changed since: if Save is refused, copy your text, cancel and edit again.";
+            ? xs.t("restored")
+            : xs.t("restored_stale");
         x.$("#note").replaceChildren(
             x.h("div", { class: "row" }, button,
-                x.button("Cancel", { onclick: async () => { if (await leave()) draw(); } })),
+                x.button(xs.t("cancel"), { onclick: async () => { if (await leave()) draw(); } })),
             state,
             field,
         );
@@ -195,20 +195,20 @@
     async function rename() {
         const from = at();
 
-        await ask("Rename", xs.state.note.title, "", (title) => (title ? xs.post("rename", { ...from, title }) : from));
+        await ask(xs.t("rename"), xs.state.note.title, "", (title) => (title ? xs.post("rename", { ...from, title }) : from));
     }
 
     async function move() {
         const from = at();
 
-        await ask("Move to folder", xs.state.note.folder, "empty: the root of the vault",
+        await ask(xs.t("move_to"), xs.state.note.folder, xs.t("root_hint"),
             (folder) => xs.post("move", { ...from, folder }));
     }
 
     async function remove() {
-        const text = `${xs.state.note.title} goes to the trash of its vault.`;
+        const text = xs.t("delete_text", { name: xs.state.note.title });
 
-        if (!(await x.confirm({ title: "Delete the note?", text, danger: true }))) return;
+        if (!(await x.confirm({ title: xs.t("delete_title"), text, danger: true }))) return;
         try {
             await xs.post("delete", at());
         } catch (error) {
@@ -216,7 +216,7 @@
             return;
         }
         xs.state.note = null;
-        x.$("#note").replaceChildren(x.h("p", { class: "empty", text: "Deleted: restore it from the trash." }));
+        x.$("#note").replaceChildren(x.h("p", { class: "empty", text: xs.t("deleted") }));
         x.$("#around").replaceChildren();
         await xs.refresh();
     }
@@ -224,11 +224,11 @@
     async function show(version) {
         try {
             const old = await xs.get("history", { ...at(), version });
-            const restore = xs.state.note.canEdit ? [{ label: "Restore", value: true, kind: "primary" }] : [];
+            const restore = xs.state.note.canEdit ? [{ label: xs.t("restore"), value: true, kind: "primary" }] : [];
             const chosen = await x.modal({
                 title: version,
                 body: x.h("pre", { class: "palette", text: old.source }),
-                actions: [{ label: "Close", value: false, focus: true }, ...restore],
+                actions: [{ label: xs.t("close"), value: false, focus: true }, ...restore],
             });
             if (!chosen) return;
             await xs.post("restore", { ...at(), version });
@@ -243,11 +243,11 @@
             const { versions } = await xs.get("history", at());
             const list = versions.length
                 ? versions.map((version) => x.h("button", { type: "button", class: "item", text: version, onclick: () => show(version) }))
-                : x.h("p", { class: "muted", text: "No earlier version yet." });
+                : x.h("p", { class: "muted", text: xs.t("no_version") });
             await x.modal({
-                title: "History",
+                title: xs.t("history"),
                 body: x.h("div", {}, list),
-                actions: [{ label: "Close", value: false, focus: true }],
+                actions: [{ label: xs.t("close"), value: false, focus: true }],
             });
         } catch (error) {
             xs.fail(error);

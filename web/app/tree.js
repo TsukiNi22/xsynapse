@@ -34,12 +34,15 @@
         const data = xs.state.data;
 
         if (!data) return;
-        x.$("#tree").replaceChildren(...data.vaults.map(folder).filter(Boolean));
+        const shown = data.vaults.map(folder).filter(Boolean);
+
+        if (!shown.length) shown.push(x.h("p", { class: "muted none", text: xs.t(xs.state.filter ? "nomatch" : "novault") }));
+        x.$("#tree").replaceChildren(...shown);
         x.$("#tags").replaceChildren(...data.tags.map((entry) => x.h("button", {
             type: "button",
             class: "badge",
             text: `#${entry.tag} ${entry.notes}`,
-            title: "Show its notes in the graph",
+            title: xs.t("tagged"),
             onclick: () => xs.graph.show({ tag: entry.tag }),
         })));
     };

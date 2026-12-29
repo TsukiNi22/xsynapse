@@ -15,9 +15,21 @@
 
         bar.hidden = !error;
         if (!error) return;
-        bar.textContent = error.status === 403
-            ? "Session ended: open the address xsynapse printed again, or pair this device again."
-            : "Not connected to the computer. Trying again...";
+        bar.textContent = xs.t(error.status === 403 ? "ended" : "cut");
+    }
+
+    // What the middle shows before a note is chosen, with what can be done there
+    function welcome() {
+        const article = x.$("#note");
+        const count = vaults().length;
+
+        if (xs.state.note || (article.firstChild && article.firstChild.dataset.vaults === undefined)) return;
+        if (article.firstChild && article.firstChild.dataset.vaults === String(count)) return; // already there
+        article.replaceChildren(x.h("div", { class: "stack start", "data-vaults": String(count) },
+            x.h("p", { class: "empty", text: xs.t(count ? "choose" : "novault") }),
+            count > 0 && x.h("div", { class: "row center" },
+                x.button(xs.t("search"), { onclick: palette }),
+                x.button(xs.t("new"), { kind: "primary", onclick: () => create() }))));
     }
 
     function tick() {
@@ -29,6 +41,7 @@
         try {
             xs.state.data = await xs.get("state");
             xs.tree();
+            welcome();
             wait = 0;
             link(null);
         } catch (error) {
@@ -56,7 +69,7 @@
 
     function palette() {
         if (x.$("dialog[open]")) return;
-        const field = x.h("input", { class: "input", placeholder: "Words, #tag, \"exact text\", /regex/", "aria-label": "Search" });
+        const field = x.h("input", { class: "input", placeholder: xs.t("query"), "aria-label": xs.t("search") });
         const hits = x.h("div", { id: "hits" });
         let timer = 0;
         let asked = 0;
@@ -85,7 +98,7 @@
                     onclick: () => { close(); xs.open(hit.vault, hit.path); },
                 }, x.h("span", { text: hit.section ? `${hit.title} § ${hit.section}` : hit.title }),
                 x.h("small", { text: hit.summary }))));
-                if (!answer.hits.length) hits.append(x.h("p", { class: "muted", text: "Nothing found." }));
+                if (!answer.hits.length) hits.append(x.h("p", { class: "muted", text: xs.t("nothing") }));
                 mark();
             } catch (error) {
                 if (wanted === asked) xs.fail(error);
@@ -104,27 +117,31 @@
             event.preventDefault();
             mark();
         });
-        x.modal({ title: "Search", body: x.h("div", { class: "stack palette" }, field, hits), actions: [{ label: "Close" }] });
+        x.modal({ title: xs.t("search"), body: x.h("div", { class: "stack palette" }, field, hits), actions: [{ label: xs.t("close") }] });
         field.focus();
     }
 
     // `kept`: what was typed for a note that could not be made, asked again with it
     async function create(kept) {
-        if (x.$("dialog[open]") || !vaults().length) return;
+        if (x.$("dialog[open]")) return;
+        if (!vaults().length) {
+            x.toast(xs.t("novault"), "warn", 6000);
+            return;
+        }
         const typed = kept && kept.request ? kept : null;
         const request = typed ? typed.request : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
         const chosen = typed ? typed.vault : vault();
-        const where = x.h("select", { class: "input", "aria-label": "Vault" },
+        const where = x.h("select", { class: "input", "aria-label": xs.t("vault") },
             vaults().map((name) => x.h("option", { value: name, text: name, selected: name === chosen })));
-        const title = x.h("input", { class: "input", placeholder: "Title", "aria-label": "Title" });
-        const folder = x.h("input", { class: "input", placeholder: "Folder (empty: the root)", "aria-label": "Folder" });
+        const title = x.h("input", { class: "input", placeholder: xs.t("title"), "aria-label": xs.t("title") });
+        const folder = x.h("input", { class: "input", placeholder: xs.t("folder_root"), "aria-label": xs.t("folder") });
         title.value = typed ? typed.title : "";
         folder.value = typed ? typed.folder : xs.state.note ? xs.state.note.folder : "";
 
         const accepted = x.modal({
-            title: "New note",
+            title: xs.t("new_note"),
             body: x.h("div", { class: "stack" }, where, title, folder),
-            actions: [{ label: "Cancel", value: false }, { label: "Create", value: true, kind: "primary" }],
+            actions: [{ label: xs.t("cancel"), value: false }, { label: xs.t("create"), value: true, kind: "primary" }],
         });
         title.addEventListener("keydown", (event) => { if (event.key === "Enter") x.$("dialog[open] .btn.primary").click(); });
         title.focus();
@@ -166,14 +183,14 @@
 
         try {
             const { entries } = await xs.get("trash", { vault: name });
-            const body = entries.map((entry) => row(entry.path, "Restore", async () => {
+            const body = entries.map((entry) => row(entry.path, xs.t("restore"), async () => {
                 const back = await xs.post("untrash", { vault: name, entry: entry.entry });
                 close();
                 await xs.refresh();
                 await xs.open(back.vault, back.path);
             }));
-            if (!body.length) body.push(x.h("p", { class: "muted", text: "Empty." }));
-            await x.modal({ title: `Trash of ${name}`, body: x.h("div", { class: "stack" }, body), actions: [{ label: "Close" }] });
+            if (!body.length) body.push(x.h("p", { class: "muted", text: xs.t("empty") }));
+            await x.modal({ title: xs.t("trash_of", { name }), body: x.h("div", { class: "stack" }, body), actions: [{ label: xs.t("close") }] });
         } catch (error) {
             xs.fail(error);
         }
@@ -182,12 +199,12 @@
     async function devices() {
         try {
             const answer = await xs.get("devices");
-            const body = answer.devices.map((device) => row(device.name, "Revoke", async () => {
+            const body = answer.devices.map((device) => row(device.name, xs.t("revoke"), async () => {
                 await xs.post("revoke", { id: device.id });
                 close();
             }));
-            if (!body.length) body.push(x.h("p", { class: "muted", text: "No paired device." }));
-            await x.modal({ title: "Paired devices", body: x.h("div", { class: "stack" }, body), actions: [{ label: "Close" }] });
+            if (!body.length) body.push(x.h("p", { class: "muted", text: xs.t("unpaired") }));
+            await x.modal({ title: xs.t("paired"), body: x.h("div", { class: "stack" }, body), actions: [{ label: xs.t("close") }] });
         } catch (error) {
             xs.fail(error);
         }
@@ -197,8 +214,8 @@
         const admin = xs.state.data && xs.state.data.me.level === "admin";
 
         x.menu(event.currentTarget, [
-            { label: "Trash", run: trash, disabled: !vaults().length },
-            { label: "Devices", run: devices, disabled: !admin },
+            { label: xs.t("trash"), run: trash, disabled: !vaults().length },
+            { label: xs.t("devices"), run: devices, disabled: !admin },
         ]);
     }
 
@@ -209,13 +226,13 @@
     }
 
     async function start() {
-        x.i18n.set("en");
-        views = x.segmented([{ id: "page", label: "Notes" }, { id: "graph", label: "Graph" }], "page",
-            (chosen) => (chosen === "graph" ? xs.graph.show() : xs.view("page")), "View");
+        x.i18n.set("auto"); // the language of the browser
+        views = x.segmented([{ id: "page", label: xs.t("notes") }, { id: "graph", label: xs.t("graph") }], "page",
+            (chosen) => (chosen === "graph" ? xs.graph.show() : xs.view("page")), xs.t("view"));
         x.$("#views").replaceChildren(views);
         x.$("#theme").replaceChildren(x.themeSwitch());
         x.$("#find").addEventListener("click", palette);
-        x.$("#new").addEventListener("click", create);
+        x.$("#new").addEventListener("click", () => create());
         x.$("#more").addEventListener("click", more);
         x.$("#filter").addEventListener("input", (event) => {
             xs.state.filter = event.target.value.trim().toLowerCase();
@@ -228,7 +245,7 @@
 
         x.keys.bind("palette", palette);
         x.keys.bind("Ctrl+P", palette);
-        x.keys.bind("new", create);
+        x.keys.bind("new", () => create());
         x.keys.bind("save", () => xs.save());
         x.keys.bind("Ctrl+E", () => xs.edit());
         x.keys.bind("Ctrl+G", () => (xs.state.view === "graph" ? xs.view("page") : xs.graph.show()));

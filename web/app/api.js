@@ -24,13 +24,13 @@ window.xs = window.xs || {};
             error.status = response.status;
             throw error;
         }
-        if (body === null) throw offline("The answer of the computer was cut: try again.");
+        if (body === null) throw offline(xs.t("answer_cut"));
         return body;
     }
 
     function stopped(error) {
         if (error instanceof TypeError || error.name === "TimeoutError")
-            throw offline("The computer does not answer: is xsynapse still serving?");
+            throw offline(xs.t("silent"));
         throw error;
     }
 
@@ -59,7 +59,7 @@ window.xs = window.xs || {};
         const accepted = x.modal({
             title,
             body: field,
-            actions: [{ label: "Cancel", value: false }, { label: "OK", value: true, kind: "primary" }],
+            actions: [{ label: xs.t("cancel"), value: false }, { label: xs.t("ok"), value: true, kind: "primary" }],
         });
 
         field.addEventListener("keydown", (event) => {

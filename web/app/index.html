@@ -11,28 +11,28 @@
 <body>
     <div class="app">
         <header class="topbar">
-            <button type="button" class="btn ghost menu-toggle" aria-controls="side">Notes</button>
+            <button type="button" class="btn ghost menu-toggle" aria-controls="side" aria-label="Notes" data-i18n-label="xs.notes">&#9776;</button>
             <span class="brand">XSYNAPSE</span>
             <span id="where" class="muted"></span>
             <span class="spacer"></span>
-            <button type="button" class="btn ghost" id="find" title="Ctrl+K">Search</button>
-            <button type="button" class="btn" id="new" title="Alt+N">New</button>
+            <button type="button" class="btn ghost" id="find" title="Ctrl+K" data-i18n="xs.search" data-i18n-label="xs.search">Search</button>
+            <button type="button" class="btn" id="new" title="Alt+N" data-i18n="xs.new" data-i18n-label="xs.new">New</button>
             <div id="views"></div>
             <div id="theme"></div>
-            <button type="button" class="btn ghost" id="more" aria-label="Trash and devices">&#8943;</button>
+            <button type="button" class="btn ghost" id="more" aria-label="Trash and devices" data-i18n-label="xs.more" data-i18n-title="xs.more">&#8943;</button>
         </header>
         <aside class="sidebar" id="side">
-            <input class="input" type="search" id="filter" data-search placeholder="Filter titles" aria-label="Filter titles">
-            <nav id="tree" aria-label="Vaults, folders and notes"></nav>
-            <div id="tags" aria-label="Tags"></div>
+            <input class="input" type="search" id="filter" data-search placeholder="Filter titles" aria-label="Filter titles" data-i18n-placeholder="xs.filter" data-i18n-label="xs.filter">
+            <nav id="tree" aria-label="Vaults, folders and notes" data-i18n-label="xs.tree"></nav>
+            <div id="tags" aria-label="Tags" data-i18n-label="xs.tags"></div>
         </aside>
         <main class="main">
             <div id="link" class="callout warn" role="status" hidden></div>
             <div id="page" class="columns">
-                <article id="note"><p class="empty">Choose a note.</p></article>
-                <aside id="around" aria-label="Links and backlinks"></aside>
+                <article id="note"></article>
+                <aside id="around" aria-label="Links and backlinks" data-i18n-label="xs.around"></aside>
             </div>
-            <section id="graph" hidden aria-label="Graph">
+            <section id="graph" hidden aria-label="Graph" data-i18n-label="xs.graph">
                 <div id="graph-bar" class="row"></div>
                 <canvas id="canvas" tabindex="0"></canvas>
                 <span id="hover" class="muted"></span>
@@ -40,6 +40,7 @@
         </main>
     </div>
     <script src="/x/x.js"></script>
+    <script src="/texts.js"></script>
     <script src="/api.js"></script>
     <script src="/markdown.js"></script>
     <script src="/tree.js"></script>
