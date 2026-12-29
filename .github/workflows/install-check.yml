@@ -1,0 +1,50 @@
+name: Install check
+
+# The published packages, installed in a clean container by setup.sh, as a user would do it
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: fedora
+            image: fedora:44
+            prepare: dnf install -y curl gnupg2 which
+          - name: debian
+            image: debian:trixie
+            prepare: apt-get update && apt-get install -y curl ca-certificates gnupg
+          - name: arch
+            image: archlinux:latest
+            prepare: pacman-key --init && pacman-key --populate archlinux && pacman -Syu --noconfirm && pacman -S --noconfirm --needed curl gnupg
+
+    steps:
+      - name: Tools of setup.sh
+        run: ${{ matrix.prepare }}
+
+      - name: Install from the online repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/setup.sh" \
+            | bash -s -- --install --no-sudo
+          xsynapse --version
+
+      - name: Write a note, then find it
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HOME=/root
+          xsynapse vault add check /root/vault
+          xsynapse write $'# Check\n== fact\nanswer: forty two'
+          xsynapse find forty | grep -q Check

@@ -198,6 +198,10 @@ jobs:
     secrets:
       XSUITE_UPDATE_KEY: ${{ secrets.XSUITE_UPDATE_KEY }}
 
+  install:
+    needs: release
+    uses: ./.github/workflows/install-check.yml
+
   docs:
     needs: decide
     if: needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch'
