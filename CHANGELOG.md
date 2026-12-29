@@ -6,6 +6,8 @@
 
 - Web page in French, following the language of the browser.
 - Terminal interface in French, following the language of the system.
+- Agents: with no task tool or todo file, the todo is kept in a `#todo` note; `write` with `--` in place of a
+  section removes it.
 - Web: a start view with Search and New, and a message when no title or no vault is found.
 
 ### Changed

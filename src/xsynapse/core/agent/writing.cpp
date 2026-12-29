@@ -28,6 +28,7 @@ File Description:
 #include <iostream>
 
 static constexpr std::size_t MOST_DUPLICATES = 3; // told in a refusal
+static constexpr std::string_view REMOVE = "--";   // alone in place of a section: the section leaves the note
 
 // What waited long enough is committed before something new is written
 static void commit_idle(const xsynapse::index::Indexes& indexes)
@@ -189,13 +190,18 @@ std::string xsynapse::agent::Service::change_(xsynapse::agent::Session& session,
         const std::string key = note.id + "." + std::to_string(section->number);
         if (replace && session.stale(key, xsynapse::note::digest(*section)))
             refuse(utils::exception::InternalCode::Override, key + " changed since it was read: read it again");
-        if (!part.name.empty()) section->name = part.name;
-        section->brief = replace ? part.brief : append_text(section->brief, part.brief);
-        section->detail = replace ? part.detail : append_text(section->detail, part.detail);
-        section->automatic = false;
-        numbers.push_back(section->number);
-        // After an append, what the section held before may never have been read
-        if (replace) mark_written(session, note, *section);
+        if (replace && part.name.empty() && part.brief == REMOVE && part.detail.empty()) {
+            // Its number is not given again: an old ref never reaches another text
+            std::erase_if(note.sections, [number = section->number](const xsynapse::note::Section& s) {return s.number == number;});
+        } else {
+            if (!part.name.empty()) section->name = part.name;
+            section->brief = replace ? part.brief : append_text(section->brief, part.brief);
+            section->detail = replace ? part.detail : append_text(section->detail, part.detail);
+            section->automatic = false;
+            numbers.push_back(section->number);
+            // After an append, what the section held before may never have been read
+            if (replace) mark_written(session, note, *section);
+        }
     }
     note.edited = xsynapse::note::now_stamp();
     note.editedBy = actor.name;

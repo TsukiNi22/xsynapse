@@ -86,6 +86,23 @@ TEST(Service, AddsReplacesAndAppends)
     EXPECT_NE(text.find("two jobs\nnice 19"), std::string::npos) << text;
 }
 
+TEST(Service, RemovesADoneItemOfATodoNote)
+{
+    xsynapse::test::World world;
+    xsynapse::agent::Service service(world.library());
+    xsynapse::agent::Session session;
+    const xsynapse::agent::Actor actor;
+    const std::string id = id_of(service.write(session, actor,
+        {.text = "# Todo app #todo\n== one\nstate: done\n== two\nstate: todo", .ref = "", .in = ""}));
+
+    EXPECT_EQ(service.write(session, actor, {.text = "--", .ref = id + ".1", .in = ""}), "ok " + id + "\n");
+    const std::string text = service.read(session, actor, id, true);
+    EXPECT_EQ(text.find("one"), std::string::npos) << text;
+    EXPECT_NE(text.find("two"), std::string::npos) << text;
+    // The number is not given again
+    EXPECT_EQ(service.write(session, actor, {.text = "== three\nstate: todo", .ref = id, .in = ""}), "ok " + id + ".3\n");
+}
+
 TEST(Service, RefusesToReplaceWhatChangedSinceItWasRead)
 {
     xsynapse::test::World world;
