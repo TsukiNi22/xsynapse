@@ -9,10 +9,10 @@ def run(program: str, arguments: list[str], text: str = "") -> None:
     subprocess.run([program, *arguments], input=text, text=True, check=True, stdout=subprocess.DEVNULL)
 
 def write(program: str, place: str, text: str) -> str:
-    """The id of the note written, from the answer `ok <id>`."""
+    """The id of the note written, from the answer `ok <id>.<section>,...`."""
     done = subprocess.run([program, "write", "-", "--in", place], input=text, text=True, check=True, stdout=subprocess.PIPE)
 
-    return done.stdout.split()[1]
+    return done.stdout.split()[1].split(".")[0]
 
 def main() -> int:
     program = sys.argv[1]
