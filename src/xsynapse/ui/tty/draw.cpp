@@ -49,22 +49,24 @@ std::optional<x::term::Point> xsynapse::tty::Screen::draw(x::term::Grid& grid)
     const x::term::Rect bottom{0, height, size.cols, 1};
     if (this->_status.empty()) {
         const std::vector<x::term::Hint> hints = {
-            {"/", "search", {}}, {"tab", "panel", {}}, {"e", "edit", {}}, {"n", "new", {}},
-            {"g", "graph", {}}, {"f", "full", {}}, {"?", "keys", {}}, {"q", "quit", {}},
+            {"/", this->_texts.get("hint.search"), {}}, {"tab", this->_texts.get("hint.panel"), {}},
+            {"e", this->_texts.get("hint.edit"), {}}, {"n", this->_texts.get("hint.new"), {}},
+            {"g", this->_texts.get("hint.graph"), {}}, {"f", this->_texts.get("hint.full"), {}},
+            {"?", this->_texts.get("hint.keys"), {}}, {"q", this->_texts.get("hint.quit"), {}},
         };
         x::term::draw_hints(grid, bottom, hints, this->_theme);
     } else {
         (void)grid.text(1, height, x::term::fit_text(this->_status, size.cols - 2), this->_theme.style(this->_tone));
     }
 
-    if (this->_dialog) return this->_dialog->draw(grid, this->_theme);
+    if (this->_dialog) return this->_dialog->draw(grid, this->_theme, this->_texts);
     if (this->_finder) return this->_finder->draw(grid, this->_theme);
     return std::nullopt;
 }
 
 void xsynapse::tty::Screen::draw_tree_(x::term::Grid& grid, const x::term::Rect& area)
 {
-    const x::term::Rect inside = x::term::draw_frame(grid, area, "Vaults", this->_theme,
+    const x::term::Rect inside = x::term::draw_frame(grid, area, this->_texts.get("vaults"), this->_theme,
         this->_unicode ? x::term::Border::Rounded : x::term::Border::Ascii,
         this->_focus == xsynapse::tty::Pane::Tree ? "*" : "");
 
@@ -77,15 +79,15 @@ void xsynapse::tty::Screen::draw_tree_(x::term::Grid& grid, const x::term::Rect&
 
 void xsynapse::tty::Screen::draw_note_(x::term::Grid& grid, const x::term::Rect& area)
 {
-    const std::string title = this->_note ? this->_note->title : "Note";
-    std::string note = this->_detail ? "full" : "brief";
+    const std::string title = this->_note ? this->_note->title : this->_texts.get("note");
+    std::string note = this->_texts.get(this->_detail ? "full" : "brief");
 
     if (this->_focus == xsynapse::tty::Pane::Note) note += " *";
     const x::term::Rect inside = x::term::draw_frame(grid, area, title, this->_theme,
         this->_unicode ? x::term::Border::Rounded : x::term::Border::Ascii, note);
 
     if (!this->_note) {
-        (void)x::term::draw_message(grid, inside, "Choose a note, or press / to search.", x::term::Tone::Muted, this->_theme);
+        (void)x::term::draw_message(grid, inside, this->_texts.get("note.none"), x::term::Tone::Muted, this->_theme);
         return;
     }
     const std::vector<xsynapse::tty::Line> lines = xsynapse::tty::render_markdown(
@@ -115,7 +117,8 @@ void xsynapse::tty::Screen::draw_note_(x::term::Grid& grid, const x::term::Rect&
 void xsynapse::tty::Screen::draw_side_(x::term::Grid& grid, const x::term::Rect& area)
 {
     const bool focused = this->_focus == xsynapse::tty::Pane::Side;
-    const std::string title = this->_graph ? "Around, depth " + std::to_string(this->_depth) : "Links";
+    const std::string title = this->_graph
+        ? this->_texts.get("around", {{"n", std::to_string(this->_depth)}}) : this->_texts.get("links");
     const x::term::Rect inside = x::term::draw_frame(grid, area, title, this->_theme,
         this->_unicode ? x::term::Border::Rounded : x::term::Border::Ascii, focused ? "*" : "");
 

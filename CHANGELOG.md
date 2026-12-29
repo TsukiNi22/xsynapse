@@ -5,6 +5,7 @@
 ### Added
 
 - Web page in French, following the language of the browser.
+- Terminal interface in French, following the language of the system.
 - Web: a start view with Search and New, and a message when no title or no vault is found.
 
 ### Changed

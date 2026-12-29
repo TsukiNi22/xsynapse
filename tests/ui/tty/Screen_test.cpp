@@ -64,6 +64,23 @@ TEST(TtyScreen, ShowsTheTreeThenTheNoteChosen)
     EXPECT_NE(terminal.shown().find("> Second"), std::string::npos);
 }
 
+TEST(TtyScreen, SpeaksTheLanguageGiven)
+{
+    xsynapse::test::World world;
+    (void)world.note("", "First", "text");
+    xsynapse::agent::Service service{world.library()};
+    xsynapse::tty::Screen screen{service, {}, x::term::dark_theme(), false, x::design::Language::Fr};
+    x::term::Grid grid({120, 30});
+
+    (void)screen.draw(grid);
+    EXPECT_NE(grid.plain().find("Coffres"), std::string::npos);
+    EXPECT_NE(grid.plain().find("chercher"), std::string::npos);
+    screen.handle(*x::term::parse_key("?"));
+    (void)screen.draw(grid);
+    EXPECT_NE(grid.plain().find("Touches"), std::string::npos);
+    screen.wait();
+}
+
 TEST(TtyScreen, FollowsALinkAndComesBack)
 {
     Terminal terminal;

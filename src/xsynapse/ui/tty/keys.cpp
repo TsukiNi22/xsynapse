@@ -63,7 +63,7 @@ void xsynapse::tty::Screen::key_(const x::term::Event& event)
     if (x::term::is_key(event, "q") || x::term::is_key(event, "ctrl+q") || x::term::is_key(event, "ctrl+c")) {
         this->_done = true;
     } else if (x::term::is_key(event, "ctrl+k") || x::term::is_key(event, "ctrl+p") || x::term::is_key(event, "/")) {
-        this->_finder.emplace();
+        this->_finder.emplace(this->_texts);
     } else if (x::term::is_key(event, "alt+n") || x::term::is_key(event, "n")) {
         this->ask_(xsynapse::tty::Ask::New);
     } else if (x::term::is_key(event, "?")) {
@@ -129,7 +129,7 @@ void xsynapse::tty::Screen::pane_key_(const x::term::Event& event)
         }
         const xsynapse::tty::LinkRow link = this->_links[this->_side.selected()];
         if (link.path.empty()) {
-            this->report("no note called " + link.title, x::term::Tone::Warn);
+            this->report(this->_texts.get("link.missing", {{"name", link.title}}), x::term::Tone::Warn);
             return;
         }
         const std::string vault = this->_vault;

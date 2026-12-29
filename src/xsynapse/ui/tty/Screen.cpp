@@ -24,6 +24,7 @@ File Description:
 #include "xsynapse/core/browse/browse.hpp"
 #include "xsynapse/core/graph/graph.hpp"
 #include "xsynapse/ui/tty/Screen.hpp"
+#include "xsynapse/ui/tty/texts.hpp"
 #include <algorithm>
 #include <memory>
 
@@ -31,10 +32,11 @@ static constexpr std::size_t MOST_PAST = 64;
 static constexpr std::size_t SETTLE = 300; // steps of the graph around at most
 
 _cold xsynapse::tty::Screen::Screen(xsynapse::agent::Service& service, const xsynapse::agent::Actor& actor,
-    const x::term::Theme& theme, const bool unicode)
-: _service{service}, _actor{actor}, _theme{theme}, _unicode{unicode}, _seeker{service.library().places()},
+    const x::term::Theme& theme, const bool unicode, const x::design::Language language)
+: _service{service}, _actor{actor}, _theme{theme}, _unicode{unicode}, _texts{language}, _seeker{service.library().places()},
 _builder{service.library().places()}
 {
+    xsynapse::tty::add_texts(this->_texts);
     this->reload();
 }
 
@@ -181,7 +183,7 @@ void xsynapse::tty::Screen::back_(void)
             continue;
         }
     }
-    this->report("nothing before");
+    this->report(this->_texts.get("back.none"));
 }
 
 void xsynapse::tty::Screen::select_(std::string_view vault, std::string_view path)

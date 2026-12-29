@@ -110,15 +110,17 @@ static void edit_note(xsynapse::tty::Screen& screen, const xsynapse::tty::Edited
         command.push_back(file.string());
         const int code = x::app::run_attached(program, command);
         if (code != 0) {
-            screen.report("not saved, the editor ended with " + std::to_string(code) + ": " + file.string(),
-                x::term::Tone::Warn);
+            const std::string number = std::to_string(code);
+            screen.report(screen.texts().get("save.editor", {{"code", number}, {"file", file.string()}}), x::term::Tone::Warn);
             return;
         }
         screen.save(edited, x::app::read_file(file).value_or(edited.source));
         std::error_code error;
         std::filesystem::remove(file, error);
     } catch (const utils::exception::IException& error) {
-        screen.report("not saved, your text is in " + file.string() + ": " + error.info(), x::term::Tone::Danger);
+        const std::string where = file.string();
+        const std::string reason = error.info();
+        screen.report(screen.texts().get("save.failed", {{"file", where}, {"reason", reason}}), x::term::Tone::Danger);
     }
 }
 
@@ -143,7 +145,7 @@ int xsynapse::tty::run(const xsynapse::vault::Places& places, const std::string&
     try {(void)xsynapse::meaning::embedder_of(settings.vectors);}
     catch (const utils::exception::IException& error) {warnings << "! " << error.info() << std::endl;}
     xsynapse::tty::Screen screen(service, {.name = settings.author},
-        theme_of(settings.theme, capabilities), capabilities.unicode);
+        theme_of(settings.theme, capabilities), capabilities.unicode, x::design::system_language());
 
     // Not known yet: it may be new, shown once the disk is read
     std::string wanted = note;
@@ -166,7 +168,7 @@ int xsynapse::tty::run(const xsynapse::vault::Places& places, const std::string&
                 screen.reload();
             }
             if (read && !wanted.empty()) {
-                if (!screen.reach(wanted)) screen.report("no note " + wanted, x::term::Tone::Warn);
+                if (!screen.reach(wanted)) screen.report(screen.texts().get("note.missing", {{"name", wanted}}), x::term::Tone::Warn);
                 wanted.clear();
             }
             if (ticks % COMMIT_EVERY != 0) return;
@@ -174,7 +176,9 @@ int xsynapse::tty::run(const xsynapse::vault::Places& places, const std::string&
                 try {
                     (void)xsynapse::sync::auto_commit(vault);
                 } catch (const utils::exception::IException& error) {
-                    screen.report("not committed, " + vault.name() + ": " + error.info(), x::term::Tone::Warn);
+                    const std::string name = vault.name();
+                    const std::string reason = error.info();
+                    screen.report(screen.texts().get("commit.failed", {{"vault", name}, {"reason", reason}}), x::term::Tone::Warn);
                 }
             }
         });

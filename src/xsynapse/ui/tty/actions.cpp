@@ -22,7 +22,24 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsynapse/core/edit/operations.hpp"
 #include "xsynapse/ui/tty/Screen.hpp"
+#include <utility>
 #include <memory>
+#include <array>
+
+// The keys, then what they do (a key of the texts)
+static constexpr std::array<std::pair<std::string_view, std::string_view>, 11> HELP = {{
+    {"ctrl+k, ctrl+p, /   ", "keys.search"},
+    {"tab                 ", "keys.panel"},
+    {"enter               ", "keys.open"},
+    {"backspace           ", "keys.back"},
+    {"f, space            ", "keys.full"},
+    {"e, ctrl+e           ", "keys.edit"},
+    {"n, alt+n            ", "keys.new"},
+    {"r  m  d             ", "keys.change"},
+    {"g, ctrl+g           ", "keys.graph"},
+    {"+  -                ", "keys.depth"},
+    {"q, ctrl+q           ", "keys.quit"},
+}};
 
 static xsynapse::index::Index& index_of(const xsynapse::agent::Service& service, std::string_view vault)
 {
@@ -37,29 +54,21 @@ void xsynapse::tty::Screen::ask_(const xsynapse::tty::Ask ask)
 
     this->_ask = ask;
     switch (ask) {
-        case xsynapse::tty::Ask::New:    this->_dialog = x::term::Dialog::input("Title of the new note"); break;
-        case xsynapse::tty::Ask::Rename: this->_dialog = x::term::Dialog::input("New title", title); break;
+        case xsynapse::tty::Ask::New:    this->_dialog = x::term::Dialog::input(this->_texts.get("new.title")); break;
+        case xsynapse::tty::Ask::Rename: this->_dialog = x::term::Dialog::input(this->_texts.get("rename.title"), title); break;
         case xsynapse::tty::Ask::Move:
-            this->_dialog = x::term::Dialog::input("Move to the folder", xsynapse::agent::folder_of(this->_path));
+            this->_dialog = x::term::Dialog::input(this->_texts.get("move.title"), xsynapse::agent::folder_of(this->_path));
             break;
         case xsynapse::tty::Ask::Delete:
-            this->_dialog = x::term::Dialog::confirm("Delete this note?", {title, "It goes to the trash."});
+            this->_dialog = x::term::Dialog::confirm(this->_texts.get("delete.title"), {title, this->_texts.get("delete.text")});
             break;
-        default:
-            this->_dialog = x::term::Dialog::text("Keys", {
-                "ctrl+k, ctrl+p, /   search",
-                "tab                 next panel",
-                "enter               open",
-                "backspace           note seen before",
-                "f, space            brief or full",
-                "e, ctrl+e           edit ($VISUAL, $EDITOR, nano, vi)",
-                "n, alt+n            new note",
-                "r  m  d             rename, move, delete",
-                "g, ctrl+g           graph around the note",
-                "+  -                depth of the graph",
-                "q, ctrl+q           quit",
-            });
+        default: {
+            std::vector<std::string> lines;
+            for (const auto &[keys, what]: HELP)
+                lines.push_back(std::string(keys) + this->_texts.get(what));
+            this->_dialog = x::term::Dialog::text(this->_texts.get("keys.title"), std::move(lines));
             break;
+        }
     }
 }
 
@@ -90,7 +99,7 @@ void xsynapse::tty::Screen::apply_(const xsynapse::tty::Ask ask, const std::stri
         this->reload();
         this->show_(vault, made);
         this->select_(vault, made);
-        this->report("created: " + made, x::term::Tone::Ok);
+        this->report(this->_texts.get("created", {{"name", made}}), x::term::Tone::Ok);
         return;
     }
 
@@ -104,7 +113,7 @@ void xsynapse::tty::Screen::apply_(const xsynapse::tty::Ask ask, const std::stri
         this->_near = {};
         this->_side.resize(0);
         this->reload();
-        this->report("in the trash", x::term::Tone::Ok);
+        this->report(this->_texts.get("trashed"), x::term::Tone::Ok);
         return;
     }
     const std::string moved = ask == xsynapse::tty::Ask::Rename
@@ -120,10 +129,10 @@ void xsynapse::tty::Screen::apply_(const xsynapse::tty::Ask ask, const std::stri
 void xsynapse::tty::Screen::save(const xsynapse::tty::Edited& edited, std::string_view text)
 {
     if (text == edited.source) {
-        this->report("unchanged");
+        this->report(this->_texts.get("unchanged"));
         return;
     }
     xsynapse::edit::save_source(index_of(this->_service, edited.vault), edited.path, text, edited.source, this->_actor.name);
     this->reload();
-    this->report("saved", x::term::Tone::Ok);
+    this->report(this->_texts.get("saved"), x::term::Tone::Ok);
 }

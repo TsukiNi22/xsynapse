@@ -83,7 +83,7 @@ bool xsynapse::tty::Finder::refresh(xsynapse::agent::Seeker& seeker, const xsyna
         this->_hits = answer->results.hits;
         this->_message = answer->error;
         if (this->_message.empty() && !answer->results.warnings.empty()) this->_message = answer->results.warnings.front();
-        if (this->_message.empty() && this->_hits.empty()) this->_message = "nothing found";
+        if (this->_message.empty() && this->_hits.empty()) this->_message = this->_texts.get("search.none");
     }
     this->_list.resize(this->_hits.size());
     this->_list.select(0);
@@ -98,7 +98,7 @@ x::term::Point xsynapse::tty::Finder::draw(x::term::Grid& grid, const x::term::T
     const x::term::Rect area{(size.cols - width) / 2, 1, width, height};
 
     grid.fill(area, theme.style());
-    const x::term::Rect inside = x::term::draw_frame(grid, area, "Search", theme, x::term::Border::Rounded,
+    const x::term::Rect inside = x::term::draw_frame(grid, area, this->_texts.get("search"), theme, x::term::Border::Rounded,
         MODES[this->_mode]);
     const x::term::Point cursor = this->_field.draw(grid, {inside.x, inside.y, inside.w, 1}, theme);
 
@@ -112,8 +112,8 @@ x::term::Point xsynapse::tty::Finder::draw(x::term::Grid& grid, const x::term::T
     if (!this->_hits.empty())
         (void)grid.text(inside.x, below, x::term::fit_text(this->_hits[this->_list.selected()].summary, inside.w),
             theme.style(x::term::Tone::Muted));
-    std::string said = this->_message.empty() ? "tab: mode · enter: open · esc: close" : this->_message;
-    if (this->_waiting) said = "searching…";
+    std::string said = this->_message.empty() ? this->_texts.get("search.keys") : this->_message;
+    if (this->_waiting) said = this->_texts.get("search.running");
     (void)grid.text(inside.x, below + 1, x::term::fit_text(said, inside.w),
         theme.style(this->_waiting || this->_message.empty() ? x::term::Tone::Muted : x::term::Tone::Warn));
     return cursor;

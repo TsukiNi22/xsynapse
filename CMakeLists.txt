@@ -168,6 +168,7 @@ set(SRC_FRONT
     src/xsynapse/ui/tty/neighbourhood.cpp
     src/xsynapse/ui/tty/run.cpp
     src/xsynapse/ui/tty/Screen.cpp
+    src/xsynapse/ui/tty/texts.cpp
     src/xsynapse/ui/tty/tree.cpp
 
     # Web pages, devices & remote agents

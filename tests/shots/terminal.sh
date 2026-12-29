@@ -6,18 +6,20 @@ set -euo pipefail
 program=$1
 folder=$2
 
-# One run: <columns>x<rows> <light|dark>
+# One run: <columns>x<rows> <light|dark> <en|fr>
 pictures()
 {
-    local size=$1 theme=$2 background=black foreground=gray90
-    local prefix="tty-$size-$theme" window pid
+    local size=$1 theme=$2 language=$3 background=black foreground=gray90 locale=C.UTF-8
+    local prefix="tty-$size-$theme-$language" window pid
+
+    if [[ $language == fr ]]; then locale=fr_FR.UTF-8; fi
 
     if [[ $theme == light ]]; then
         background=white
         foreground=black
     fi
     "$program" settings theme "$theme" > /dev/null
-    xterm -geometry "$size+0+0" -fa 'DejaVu Sans Mono' -fs 11 -bg "$background" -fg "$foreground" \
+    LANG=$locale LC_ALL=$locale xterm -geometry "$size+0+0" -fa 'DejaVu Sans Mono' -fs 11 -bg "$background" -fg "$foreground" \
         -title shots -e "$program" tty &
     pid=$!
     sleep 3
@@ -49,7 +51,7 @@ pictures()
     wait "$pid" 2> /dev/null || true
 }
 
-pictures 80x24 dark
-pictures 80x24 light
-pictures 160x45 dark
-pictures 160x45 light
+pictures 80x24 dark fr
+pictures 80x24 light en
+pictures 160x45 dark en
+pictures 160x45 light fr

@@ -29,6 +29,7 @@ File Description:
     #include <x/term/tui/widget/TextField.hpp> // x::term::TextField
     #include <x/term/tui/theme/Theme.hpp>      // x::term::Theme
     #include <x/term/tui/widget/List.hpp>      // x::term::List
+    #include <x/design/Texts.hpp>              // x::design::Texts
     #include <optional>                        // std::optional
     #include <chrono>                          // std::chrono::steady_clock
     #include <string>                          // std::string
@@ -47,6 +48,7 @@ class Finder {
     public: // xstyle: ignore CPP-ACCESS-ORDER (public type the private members name)
         using Clock = std::chrono::steady_clock;
     private:
+        const x::design::Texts& _texts; // of the screen, which outlives the box
         x::term::TextField _field;
         x::term::List _list;
         std::vector<xsynapse::search::Hit> _hits;
@@ -65,6 +67,9 @@ class Finder {
         // ------------ Function ---------- //
         /* getter */
         _nodiscard inline const std::vector<xsynapse::search::Hit>& hits(void) const {return this->_hits;};
+
+        // ---------- Constructor --------- //
+        explicit Finder(const x::design::Texts& texts): _texts{texts} { /* Nothing */ };
 };
 
 } // namespace end

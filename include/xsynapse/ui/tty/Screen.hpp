@@ -38,6 +38,7 @@ File Description:
     #include <x/term/tui/theme/Theme.hpp>   // x::term::Theme
     #include <x/term/tui/widget/List.hpp>   // x::term::List
     #include <x/term/grid/Grid.hpp>         // x::term::Grid, Point, Rect
+    #include <x/design/Texts.hpp>           // x::design::Texts, Language
     #include <string_view>                  // std::string_view
     #include <optional>                     // std::optional
     #include <cstddef>                      // std::size_t
@@ -91,6 +92,7 @@ class Screen {
         xsynapse::agent::Actor _actor;
         x::term::Theme _theme;
         bool _unicode;
+        x::design::Texts _texts; // in the language of the person
         // The tree
         std::vector<xsynapse::browse::Folder> _vaults; // as last built
         std::optional<std::pair<std::string, std::string>> _reveal; // <vault, path> to select once in the tree
@@ -166,9 +168,11 @@ class Screen {
         _nodiscard inline bool editing(void) const                            {return this->_edit.has_value();};
         _nodiscard inline bool done(void) const                               {return this->_done;};
         _nodiscard inline const std::string& shown(void) const                {return this->_path;};
+        _nodiscard inline const x::design::Texts& texts(void) const           {return this->_texts;};
 
         // ---------- Constructor --------- //
-        Screen(xsynapse::agent::Service& service, const xsynapse::agent::Actor& actor, const x::term::Theme& theme, const bool unicode);
+        Screen(xsynapse::agent::Service& service, const xsynapse::agent::Actor& actor, const x::term::Theme& theme, const bool unicode,
+            const x::design::Language language = x::design::Language::En);
 };
 
 } // namespace end
