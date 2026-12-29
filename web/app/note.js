@@ -2,18 +2,38 @@
 (function (x, xs) {
     "use strict";
 
-    let editing = null; // {loaded, field} while the source is being written
+    let editing = null; // {at, key, loaded, field, button, state, saving} while the source is being written
     let brief = false;
 
     const at = () => ({ vault: xs.state.note.vault, path: xs.state.note.path });
 
+    // What is typed and not yet saved outlives a reload, a closed tab and a cut link
+    const draftKey = (note) => `xsynapse.draft:${note.vault}/${note.path}`;
+    const forget = (key) => x.store.set(key, "");
+
+    function drafted(key) {
+        try {
+            return JSON.parse(x.store.get(key, "") || "null");
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function keep() {
+        if (!editing) return;
+        const { key, loaded, field } = editing;
+
+        x.store.set(key, field.value === loaded ? "" : JSON.stringify({ loaded, text: field.value }));
+    }
+
     // false: there are changes the user keeps
     async function leave() {
-        if (!editing || editing.field.value === editing.loaded) {
-            editing = null;
-            return true;
+        if (!editing) return true;
+        // Being sent: its draft stays until the computer confirms
+        if (!editing.saving && editing.field.value !== editing.loaded) {
+            if (!(await x.confirm({ title: "Drop the changes?", text: "They are not saved.", danger: true }))) return false;
+            forget(editing.key);
         }
-        if (!(await x.confirm({ title: "Drop the changes?", text: "They are not saved.", danger: true }))) return false;
         editing = null;
         return true;
     }
@@ -76,18 +96,35 @@
         around(note);
     }
 
-    async function save() {
-        const source = editing.field.value;
+    // The field cannot change while it is sent: what is shown as saved is what was written
+    function sending(sent, on) {
+        sent.saving = on;
+        sent.field.readOnly = on;
+        sent.button.disabled = on;
+        sent.button.textContent = on ? "Saving..." : "Save";
+    }
 
+    async function save() {
+        const sent = editing;
+
+        if (!sent || sent.saving) return; // one at a time
+        keep();
+        sending(sent, true);
+        sent.state.textContent = "";
         try {
-            await xs.post("save", { ...at(), source, loaded: editing.loaded });
-            editing = null;
-            x.toast("Saved", "ok", 2000);
-            await xs.open(xs.state.note.vault, xs.state.note.path);
+            await xs.post("save", { ...sent.at, source: sent.field.value, loaded: sent.loaded });
         } catch (error) {
             // 409: changed meanwhile, the text stays in the field to be carried over
+            sending(sent, false);
+            sent.state.textContent = `Not saved: ${error.message}`;
             xs.fail(error);
+            return;
         }
+        forget(sent.key);
+        x.toast("Saved", "ok", 2000);
+        if (editing !== sent) return;
+        editing = null;
+        await xs.open(sent.at.vault, sent.at.path);
     }
 
     xs.edit = function () {
@@ -95,12 +132,21 @@
 
         if (!note || !note.canEdit || editing) return;
         const field = x.h("textarea", { class: "input", spellcheck: "false", "aria-label": "Source of the note" });
-        field.value = note.source;
-        editing = { loaded: note.source, field };
+        const button = x.button("Save", { kind: "primary", onclick: save, title: "Ctrl+S" });
+        const state = x.h("p", { class: "muted", role: "status" });
+        const key = draftKey(note);
+        const draft = drafted(key);
+
+        field.value = draft ? draft.text : note.source;
+        field.addEventListener("input", keep);
+        editing = { at: at(), key, loaded: draft ? draft.loaded : note.source, field, button, state, saving: false };
+        if (draft) state.textContent = draft.loaded === note.source
+            ? "Unsaved text restored."
+            : "Unsaved text restored. The note changed since: if Save is refused, copy your text, cancel and edit again.";
         x.$("#note").replaceChildren(
-            x.h("div", { class: "row" },
-                x.button("Save", { kind: "primary", onclick: save, title: "Ctrl+S" }),
+            x.h("div", { class: "row" }, button,
                 x.button("Cancel", { onclick: async () => { if (await leave()) draw(); } })),
+            state,
             field,
         );
         field.focus();
@@ -120,6 +166,7 @@
         xs.view("page");
         draw();
         xs.tree();
+        if (xs.state.note.canEdit && drafted(draftKey(xs.state.note))) xs.edit();
     };
 
     async function changed(result) {
@@ -127,16 +174,35 @@
         await xs.open(result.vault, result.path);
     }
 
-    async function rename() {
-        const title = await xs.ask("Rename", xs.state.note.title);
+    // Refused or cut off: asked again with what was typed, not lost
+    async function ask(question, value, placeholder, send) {
+        let typed = value;
 
-        if (title) await xs.post("rename", { ...at(), title }).then(changed).catch(xs.fail);
+        while ((typed = await xs.ask(question, typed, placeholder)) !== null) {
+            let result = null;
+
+            try {
+                result = await send(typed);
+            } catch (error) {
+                xs.fail(error);
+                continue;
+            }
+            await changed(result);
+            return;
+        }
+    }
+
+    async function rename() {
+        const from = at();
+
+        await ask("Rename", xs.state.note.title, "", (title) => (title ? xs.post("rename", { ...from, title }) : from));
     }
 
     async function move() {
-        const folder = await xs.ask("Move to folder", xs.state.note.folder, "empty: the root of the vault");
+        const from = at();
 
-        if (folder !== null) await xs.post("move", { ...at(), folder }).then(changed).catch(xs.fail);
+        await ask("Move to folder", xs.state.note.folder, "empty: the root of the vault",
+            (folder) => xs.post("move", { ...from, folder }));
     }
 
     async function remove() {

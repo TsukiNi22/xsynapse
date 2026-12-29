@@ -15,6 +15,9 @@
             cache: "no-store",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ code, name: deviceName() }),
+            signal: AbortSignal.timeout(30000),
+        }).catch(() => {
+            throw new Error("The computer does not answer: check the network, then try again.");
         });
 
         if (!response.ok) {

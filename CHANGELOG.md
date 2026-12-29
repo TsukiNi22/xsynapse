@@ -5,6 +5,14 @@
 ### Fixed
 
 - `setup.sh` failed on every distribution: the system name replaced the package name.
+- Saving a note again after its answer was lost succeeds; a new note asked twice is made once.
+- Text typed above the first section is refused instead of dropped at save.
+- A `\` typed at the start of a line is kept.
+- Names and messages are cut between characters, never inside one.
+- Window: a save keeps no-break spaces.
+- Web: the text being written is kept through a reload or a cut link, and titles typed in a refused dialog too.
+- Web: says when the computer is not reached and tries again; no request waits for ever.
+- Obsidian import: one file too large no longer stops the import.
 
 ## [v1.0.0] - 2026-12-25
 

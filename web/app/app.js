@@ -6,14 +6,41 @@
     const ARROWS = { ArrowDown: 1, ArrowUp: -1 };
     const PAGE = Math.random().toString(36).slice(2); // the computer drops the older searches of this page
     let views = null;
+    let wait = 0; // ms before the next try while cut off
+    let next = 0;
+
+    // Says what keeps the page from the computer, until it is gone
+    function link(error) {
+        const bar = x.$("#link");
+
+        bar.hidden = !error;
+        if (!error) return;
+        bar.textContent = error.status === 403
+            ? "Session ended: open the address xsynapse printed again, or pair this device again."
+            : "Not connected to the computer. Trying again...";
+    }
+
+    function tick() {
+        if (!document.hidden && !x.$("dialog[open]") && !x.$(".menu")) xs.refresh();
+        else next = setTimeout(tick, REFRESH);
+    }
 
     xs.refresh = async function () {
         try {
             xs.state.data = await xs.get("state");
             xs.tree();
+            wait = 0;
+            link(null);
         } catch (error) {
-            xs.fail(error);
+            if (error.offline || error.status === 403) {
+                link(error);
+                wait = Math.min(wait ? wait * 2 : 1000, 30000);
+            } else {
+                xs.fail(error);
+            }
         }
+        clearTimeout(next);
+        next = setTimeout(tick, wait || REFRESH);
     };
 
     xs.view = function (name) {
@@ -81,13 +108,18 @@
         field.focus();
     }
 
-    async function create() {
+    // `kept`: what was typed for a note that could not be made, asked again with it
+    async function create(kept) {
         if (x.$("dialog[open]") || !vaults().length) return;
+        const typed = kept && kept.request ? kept : null;
+        const request = typed ? typed.request : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+        const chosen = typed ? typed.vault : vault();
         const where = x.h("select", { class: "input", "aria-label": "Vault" },
-            vaults().map((name) => x.h("option", { value: name, text: name, selected: name === vault() })));
+            vaults().map((name) => x.h("option", { value: name, text: name, selected: name === chosen })));
         const title = x.h("input", { class: "input", placeholder: "Title", "aria-label": "Title" });
         const folder = x.h("input", { class: "input", placeholder: "Folder (empty: the root)", "aria-label": "Folder" });
-        folder.value = xs.state.note ? xs.state.note.folder : "";
+        title.value = typed ? typed.title : "";
+        folder.value = typed ? typed.folder : xs.state.note ? xs.state.note.folder : "";
 
         const accepted = x.modal({
             title: "New note",
@@ -97,14 +129,20 @@
         title.addEventListener("keydown", (event) => { if (event.key === "Enter") x.$("dialog[open] .btn.primary").click(); });
         title.focus();
         if (!(await accepted) || !title.value.trim()) return;
+        const asked = { vault: where.value, title: title.value.trim(), folder: folder.value.trim(), request };
+        let made = null;
+
         try {
-            const made = await xs.post("new", { vault: where.value, title: title.value.trim(), folder: folder.value.trim() });
-            await xs.refresh();
-            await xs.open(made.vault, made.path);
-            xs.edit();
+            made = await xs.post("new", asked);
         } catch (error) {
             xs.fail(error);
+            // The dialog closes after its answer: opened again once it is gone
+            setTimeout(() => create(asked), 0);
+            return;
         }
+        await xs.refresh();
+        await xs.open(made.vault, made.path);
+        if (xs.state.note && xs.state.note.path === made.path) xs.edit();
     }
 
     function row(text, label, run) {
@@ -185,6 +223,9 @@
         });
         xs.graph.listen();
 
+        window.addEventListener("online", () => xs.refresh());
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) xs.refresh(); });
+
         x.keys.bind("palette", palette);
         x.keys.bind("Ctrl+P", palette);
         x.keys.bind("new", create);
@@ -194,9 +235,6 @@
 
         await xs.refresh();
         fromAddress();
-        setInterval(() => {
-            if (!document.hidden && !x.$("dialog[open]") && !x.$(".menu")) xs.refresh();
-        }, REFRESH);
     }
 
     start();

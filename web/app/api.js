@@ -11,6 +11,11 @@ window.xs = window.xs || {};
         filter: "",
     };
 
+    const WAIT = 30000; // ms: no request spins for ever
+
+    // Marked so that the page says it is cut off, and tries again
+    const offline = (message) => Object.assign(new Error(message), { offline: true });
+
     async function answer(response) {
         const body = await response.json().catch(() => null);
 
@@ -19,27 +24,31 @@ window.xs = window.xs || {};
             error.status = response.status;
             throw error;
         }
+        if (body === null) throw offline("The answer of the computer was cut: try again.");
         return body;
     }
 
     function stopped(error) {
-        if (error instanceof TypeError) throw new Error("The computer does not answer: is xsynapse still serving?");
+        if (error instanceof TypeError || error.name === "TimeoutError")
+            throw offline("The computer does not answer: is xsynapse still serving?");
         throw error;
     }
+
+    const send = (address, options) =>
+        fetch(address, { cache: "no-store", signal: AbortSignal.timeout(WAIT), ...options }).then(answer).catch(stopped);
 
     xs.get = function (path, parameters) {
         const query = new URLSearchParams(parameters || {}).toString();
 
-        return fetch(`/api/${path}${query ? "?" : ""}${query}`, { cache: "no-store" }).then(answer).catch(stopped);
+        return send(`/api/${path}${query ? "?" : ""}${query}`);
     };
 
     xs.post = function (path, body) {
-        return fetch(`/api/${path}`, {
+        return send(`/api/${path}`, {
             method: "POST",
-            cache: "no-store",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
-        }).then(answer).catch(stopped);
+        });
     };
 
     xs.fail = (error) => x.toast(error.message, "danger", 6000);
