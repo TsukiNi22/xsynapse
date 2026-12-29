@@ -82,6 +82,30 @@ static std::string served(x::net::Socket& listener, const std::string& status, c
     return request;
 }
 
+// Accepts, answers once `wanted` is set: true when the caller closed the connection after that
+static bool served_late(x::net::Socket& listener, const std::atomic<bool>& wanted)
+{
+    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    const std::string answer = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
+    std::optional<x::net::Socket> client;
+    std::string request;
+    std::size_t written = 0;
+    x::net::Peer peer;
+
+    while (!client && std::chrono::steady_clock::now() < deadline) {
+        client = listener.accept(peer);
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    while (client && !wanted && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    if (client) (void)client->write(answer, written);
+    while (client && std::chrono::steady_clock::now() < deadline) {
+        if (client->read(request) == x::net::Io::Gone) return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return false;
+}
+
 TEST(Codec, KeepsTheDirection)
 {
     const std::string east = xsynapse::meaning::quantize({1.0F, 0.0F, 0.0F}, 0);
@@ -226,10 +250,17 @@ TEST(HttpEmbedder, SaysWhatTheServerRefused)
 
 TEST(HttpEmbedder, ASilentServerIsGivenUp)
 {
-    const x::net::Socket listener = x::net::Socket::listen("127.0.0.1", 0); // connected to, never answers
+    x::net::Socket listener = x::net::Socket::listen("127.0.0.1", 0);
     const std::string url = "http://127.0.0.1:" + std::to_string(listener.port()) + "/api/embed";
     std::atomic<int> asked = 0;
+    std::atomic<bool> givenUp = false;
+    bool over = false;
+    // Answers only once given up, then waits: the request left behind has to end before the test does
+    std::jthread server([&](void) {over = served_late(listener, givenUp);});
     const xsynapse::meaning::Poster post = xsynapse::meaning::http_post([&asked](void) {return ++asked > 2;});
 
     EXPECT_THROW((void)post(url, "{\"input\":[]}"), utils::exception::IException);
+    givenUp = true;
+    server.join();
+    EXPECT_TRUE(over);
 }
